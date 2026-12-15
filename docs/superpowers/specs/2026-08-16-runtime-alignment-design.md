@@ -122,3 +122,50 @@ import 了 **错误坐标** `org.apache.artemis:artemis-bom`（正确坐标为 `
 发布记录：六个治理 POM（ddd4j×4 + ddd4j-boot×2）经 deploy-file 发布至私仓 snapshot（consumer 兼容版，
 modelVersion 4.0.0）；ddd4j-ai 全模块经 `mvn deploy` 重新发布（flatten 修复后）。最终全量 105 测试全绿
 （core 19 + memory 14 + chat 17 + embedding 13 + vectordb 12 + rag 9 + sst 19 + sample-app 2）。
+
+## 9. Spring AI 2.1 运行时对齐（2026-12-15）
+
+`feature/2.0.x` 保持 Ddd4j AI 的 2.0.x 坐标与业务端口。以
+[Spring AI 2.1.0](https://github.com/spring-projects/spring-ai/releases/tag/v2.1.0)
+的 BOM 为准，检查 Chat、Memory、Embedding、VectorStore、RAG、MCP 与示例应用的实际类路径。
+Alibaba Graph 按兼容性选版，保留现有 Ddd4j 父链、Spring Boot 4.0.7、AgentScope 和语音 SDK 版本。
+
+- Maven 4、JDK 21 下检查全部模块的依赖树，Spring AI 构件及 retry 统一为 2.1.0。
+  MCP SDK 与 Spring AI MCP 的编译基线一致，避免旧 BOM 覆盖新客户端。
+- 保持现有组件开关和公开接口。示例应用应能通过 Ollama starter 完成对话和向量装配，
+  多轮问答写回同一会话，检索到的文档进入模型请求。模型调用失败时不得写入虚假回答。
+- 执行仓库的禁用 record 检查、全量测试及 Javadoc 验证。区分本地协议测试、
+  容器集成与真实模型推理，分别记录失败或跳过的原因。
+
+### 运行路径和兼容边界
+
+`ddd4j-ai-bom` 管理本项目的组件坐标，`ddd4j-ai-dependencies` 管理第三方依赖。
+`ddd4j-ai-parent` 继承后者并导入前者。示例应用通过 `spring-ai-starter-model-ollama`
+引入模型，不能再把 `spring-ai-ollama` 直接声明成测试依赖，否则可执行 JAR 会缺少模型实现。
+
+```mermaid
+flowchart LR
+    Chat["/chat、/chat/session"] --> Adapter[ChatClientAdapter]
+    Adapter -->|读取历史| Memory[WindowMemoryService]
+    Adapter --> Client[Spring AI ChatClient]
+    Client -->|成功| Reply[返回回答]
+    Reply -->|多轮会话| Memory
+    Client -->|失败| Error[向调用方抛出异常，保留原会话]
+    RAG["/rag/ingest、/rag/ask"] --> Pipeline[RagPipeline]
+    Pipeline --> Store[VectorStoreAdapter]
+    Store --> Model[Spring AI VectorStore 与 EmbeddingModel]
+    Pipeline -->|查询时重排并构造提示词| Adapter
+    Flow[GraphFlowService] --> Graph[Alibaba StateGraph]
+    Graph -->|工具节点调用| Tools[Spring AI ToolCallback]
+    Graph -->|智能体节点| Agent[AgentScopeAgentAdapter]
+    Bridge[SpringAiToolkitBuilder] -->|包装回调| Tools
+    Bridge -->|注册| Toolkit[AgentScope Toolkit]
+```
+
+- 保留 `MemoryService extends ChatMemory` 及已有 JDBC、Redis 仓储契约。
+  [Spring AI 的迁移说明](https://docs.spring.io/spring-ai/reference/api/chat-memory.html)
+  明确将在 3.0.0 移除 Chat Memory。迁移到 Session API 需要单独验证历史数据和窗口语义。
+- Alibaba Graph 2.0.0-M1.1 的序列化器引用旧版 ZhiPuAI 类。使用按 Spring AI 2.1.0
+  编译的 Graph 2.1.0.1，避免类路径混入 2.0.0-M1。MCP SDK 对齐 2.2.0。
+- 运行 `./mvnw -DskipTests=false -pl :ddd4j-ai-sample-app -am -Dtest=SpringAiOllamaContractTest -Dsurefire.failIfNoSpecifiedTests=false test`
+  可在无需下载模型时复核 HTTP 请求、会话失败路径和检索结果传递。

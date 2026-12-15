@@ -3,16 +3,16 @@
 **Ddd4j AI** 是 [Ddd4j Boot](../ddd4j-boot/README.md) 生态下的 **AI 能力扩展项目**，面向基于领域驱动设计（DDD）与 COLA
 架构的业务系统，提供可插拔的 AI 组件模块。
 
-项目继承 `spring-boot-starter-parent` 构建规范，通过 `ddd4j-ai-dependencies` → `ddd4j-boot-dependencies`
-链式治理第三方版本，在 [Spring AI](https://docs.spring.io/spring-ai/reference/index.html) 2.0.0 基础上，统一管理 Spring AI
+项目继承 `ddd4j-parent` 构建规范，通过 `ddd4j-ai-dependencies` → `ddd4j-boot-dependencies`
+链式治理第三方版本，在 [Spring AI](https://docs.spring.io/spring-ai/reference/index.html) 2.1.0 基础上，统一管理 Spring AI
 Alibaba、MCP、向量检索、语音处理等 AI 依赖版本，并以 **组件化（cmpt）** 方式向业务服务暴露能力。
 
 ### ✨ 主要特性
 
 - **1. 模块化 AI 组件**
   ：覆盖对话（Chat）、记忆（Memory）、嵌入（Embedding）、向量库（VectorDB）、智能体（Agent）、工作流（Flow）、RAG、ASR/TTS/SST、MCP、OCR、智能路由等能力域
-- **2. Spring AI 生态集成**：统一管理 Spring AI BOM（2.0.0）、Spring AI Alibaba、Spring AI Community（Moonshot、千帆等）及扩展包版本
-- **3. MCP 协议支持**：通过 `mcp-bom` 管理 Model Context Protocol SDK，为 Agent 工具调用提供标准化接入
+- **2. Spring AI 生态集成**：统一管理 Spring AI BOM（2.1.0）、Spring AI Alibaba（2.1.0.1）、Spring AI Community（Moonshot、千帆等）及扩展包版本
+- **3. MCP 协议支持**：通过 `mcp-bom`（2.2.0）管理 Model Context Protocol SDK，为 Agent 工具调用提供标准化接入
 - **4. 多模态能力**：依赖管理中已纳入 WhisperCpp、Edge TTS、DashScope Qwen3-TTS Realtime（TTFA ~97ms）、Microsoft Speech
   SDK、PDFBox、Apache Tika 等，支撑语音与文档识别场景
 - **5. 与 Ddd4j Boot 无缝集成**：业务服务继承 `ddd4j-ai-parent` 或引入 `ddd4j-ai-bom`，即可在现有 DDD 分层项目中叠加 AI 能力
@@ -90,8 +90,8 @@ Alibaba、MCP、向量检索、语音处理等 AI 依赖版本，并以 **组件
 
 **环境要求**：
 
-- JDK 17+（与 ddd4j-boot 一致）
-- Maven 3.8+
+- JDK 21
+- Maven 4（使用仓库的 `./mvnw`）
 - 使用语音组件时需安装 [FFmpeg](https://ffmpeg.org/) 并确保 `ffmpeg` 命令在 PATH 中可用
 
 ### ⚙️ 配置说明
