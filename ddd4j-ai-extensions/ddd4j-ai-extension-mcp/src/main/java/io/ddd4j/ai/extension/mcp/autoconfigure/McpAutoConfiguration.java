@@ -2,45 +2,100 @@ package io.ddd4j.ai.extension.mcp.autoconfigure;
 
 import io.ddd4j.ai.extension.mcp.service.McpToolProvider;
 import io.ddd4j.ai.extension.mcp.service.impl.SpringAiMcpToolProvider;
-import org.springframework.beans.factory.ObjectProvider;
+import io.modelcontextprotocol.client.McpAsyncClient;
+import io.modelcontextprotocol.client.McpSyncClient;
+import org.springframework.ai.mcp.DefaultMcpToolNamePrefixGenerator;
+import org.springframework.ai.mcp.McpToolFilter;
+import org.springframework.ai.mcp.McpToolNamePrefixGenerator;
+import org.springframework.ai.mcp.client.common.autoconfigure.McpClientAutoConfiguration;
+import org.springframework.ai.mcp.client.common.autoconfigure.McpClientModernAutoConfiguration;
+import org.springframework.ai.mcp.client.common.autoconfigure.McpToolCallbackAutoConfiguration;
+import org.springframework.ai.mcp.modern.client.AsyncModernMcpConnection;
+import org.springframework.ai.mcp.modern.client.McpModernToolFilter;
+import org.springframework.ai.mcp.modern.client.McpModernToolNamePrefixGenerator;
+import org.springframework.ai.mcp.modern.client.SyncModernMcpConnection;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.AnyNestedCondition;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.core.ResolvableType;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * MCP 组件自动装配：容器中存在任一 Spring AI MCP 客户端 bean
- * （{@code McpSyncClient} 或 {@code McpAsyncClient}）时激活。
+ * 从 Spring AI Starter 的客户端列表和应用单独注册的客户端装配 MCP 工具端口。
  *
  * @author ddd4j
  */
-@AutoConfiguration(afterName = {
-        "org.springframework.ai.model.mcp.client.autoconfigure.McpClientAutoConfiguration",
-        "org.springframework.ai.model.mcp.client.autoconfigure.autoconfigure.McpClientAutoConfiguration"
-})
-@ConditionalOnClass(name = {
-        "org.springframework.ai.mcp.client.McpSyncClient",
-        "org.springframework.ai.mcp.client.McpAsyncClient"
-})
-@ConditionalOnProperty(name = "ddd4j.ai.mcp.enabled", havingValue = "true", matchIfMissing = true)
+@AutoConfiguration(after = {McpClientAutoConfiguration.class, McpClientModernAutoConfiguration.class,
+        McpToolCallbackAutoConfiguration.class})
+@ConditionalOnClass({McpSyncClient.class, SyncModernMcpConnection.class})
+@ConditionalOnProperty(name = {"ddd4j.ai.mcp.enabled", "spring.ai.mcp.client.enabled"},
+        havingValue = "true", matchIfMissing = true)
 public class McpAutoConfiguration {
 
-    /**
-     * 默认构造器（自动装配类无状态）。
-     */
+    /** 创建 MCP 自动配置。 */
     public McpAutoConfiguration() {
     }
 
-    /**
-     * 装配 MCP 工具提供端口（聚合容器内全部 MCP 客户端）。
-     *
-     * @param mcpClientsProvider MCP 客户端列表提供器
-     * @return MCP 工具提供端口 Bean
-     */
-    @org.springframework.context.annotation.Bean
-    @ConditionalOnClass(name = "org.springframework.ai.mcp.client.McpSyncClient")
-    public McpToolProvider mcpToolProvider(ObjectProvider<List<Object>> mcpClientsProvider) {
-        return new SpringAiMcpToolProvider(mcpClientsProvider);
+    @Bean
+    @Conditional(HasMcpClients.class)
+    @ConditionalOnMissingBean(McpToolProvider.class)
+    McpToolProvider mcpToolProvider(ListableBeanFactory beans) {
+        List<Object> clients = new ArrayList<>();
+        addClients(beans, McpSyncClient.class, clients);
+        addClients(beans, McpAsyncClient.class, clients);
+        int legacyCount = clients.size();
+        addClients(beans, SyncModernMcpConnection.class, clients);
+        addClients(beans, AsyncModernMcpConnection.class, clients);
+        McpToolFilter legacyFilter = beans.getBeanProvider(McpToolFilter.class).getIfAvailable();
+        McpModernToolFilter modernFilter = beans.getBeanProvider(McpModernToolFilter.class).getIfAvailable();
+        // 原生回调退让后，仍须防止 Legacy 的可见性限制在 Modern 连接上被静默绕过。
+        if (clients.size() > legacyCount && Objects.nonNull(legacyFilter) && Objects.isNull(modernFilter)) {
+            throw new IllegalStateException("McpToolFilter 仅适用于 Legacy 连接，请为 Modern 连接配置 McpModernToolFilter");
+        }
+        return new SpringAiMcpToolProvider(clients,
+                Objects.requireNonNullElse(legacyFilter, (info, tool) -> true),
+                beans.getBeanProvider(McpToolNamePrefixGenerator.class)
+                        .getIfAvailable(DefaultMcpToolNamePrefixGenerator::new),
+                Objects.requireNonNullElseGet(modernFilter, McpModernToolFilter::acceptAll),
+                beans.getBeanProvider(McpModernToolNamePrefixGenerator.class)
+                        .getIfAvailable(McpModernToolNamePrefixGenerator::connectionPrefix));
+    }
+
+    private static <T> void addClients(ListableBeanFactory beans, Class<T> type, List<Object> clients) {
+        beans.getBeanProvider(type).orderedStream().forEach(clients::add);
+        ResolvableType listType = ResolvableType.forClassWithGenerics(List.class, type);
+        beans.<List<T>>getBeanProvider(listType).orderedStream().forEach(clients::addAll);
+    }
+
+    static class HasMcpClients extends AnyNestedCondition {
+
+        HasMcpClients() {
+            super(ConfigurationPhase.REGISTER_BEAN);
+        }
+
+        @ConditionalOnBean(value = McpSyncClient.class, parameterizedContainer = List.class)
+        static class Sync {
+        }
+
+        @ConditionalOnBean(value = McpAsyncClient.class, parameterizedContainer = List.class)
+        static class Async {
+        }
+
+        @ConditionalOnBean(value = SyncModernMcpConnection.class, parameterizedContainer = List.class)
+        static class ModernSync {
+        }
+
+        @ConditionalOnBean(value = AsyncModernMcpConnection.class, parameterizedContainer = List.class)
+        static class ModernAsync {
+        }
     }
 }

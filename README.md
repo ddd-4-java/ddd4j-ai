@@ -116,17 +116,31 @@ azure:
 
 ### 🚀 快速开始
 
-#### 0. 一键体验：可运行示例应用（推荐）
+#### 0. 按场景运行示例
 
-[`ddd4j-ai-sample-app`](./ddd4j-ai-sample-app/) 是开箱即用的演示工程（Ollama + chat/memory/embedding/vectordb/rag
-全组件 + REST 端点）：
+[示例目录](./ddd4j-ai-samples/README.md) 有 27 个可执行项目，包括 17 个独立能力示例、[四个 MCP 进程](./ddd4j-ai-samples/ddd4j-ai-sample-mcp/README.md)、[四个独立智能体](./ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md)、[17 个综合场景](./ddd4j-ai-samples/ddd4j-ai-sample-integrated/README.md)所在的命令行项目和 Ollama Web 应用。用 JDK 21 在仓库根目录构建 Chat。以下命令假设本机 Ollama 已启动。
+
+```sh
+ollama pull qwen3:4b-instruct
+export LLM_MODEL_NAME=qwen3:4b-instruct
+./mvnw -pl :ddd4j-ai-sample-agent-chat -am package
+app=ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-chat
+java -jar "$app/target/ddd4j-ai-sample-agent-chat.jar"
+```
+
+打开 [订单与配送助手](http://127.0.0.1:18081/)，输入“查一下订单 DDD20260001 的物流和发货时效”。在执行记录中核对订单、物流号和仓库规则。Coding、Data、Paw 分别提供代码修复、数据分析和个人助理。其他模型服务、工作区和真实推理验收见[配置与运行说明](./ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md)。
+
+##### 运行 Ollama Web 应用
+
+[`ddd4j-ai-sample-app`](./ddd4j-ai-samples/ddd4j-ai-sample-app/) 使用 Ollama，通过 REST 和 SSE 演示对话、记忆、向量化、向量检索与 RAG。
 
 ```bash
 # 1. 准备 Ollama 与模型
 ollama pull qwen2.5:0.5b && ollama pull all-minilm
 
 # 2. 启动示例应用（默认连接 http://localhost:11434）
-./mvnw -pl ddd4j-ai-sample-app spring-boot:run
+./mvnw -pl :ddd4j-ai-sample-app -am package
+SERVER_ADDRESS=127.0.0.1 java -jar ddd4j-ai-samples/ddd4j-ai-sample-app/target/ddd4j-ai-sample-app.jar
 
 # 3. 体验端点
 curl "http://localhost:8080/chat?q=你好"

@@ -1,7 +1,13 @@
 package io.ddd4j.ai.extension.agent.autoconfigure;
 
+import java.net.URI;
+import java.util.List;
+import java.util.Objects;
+
 import io.agentscope.core.model.Model;
 import io.agentscope.core.state.AgentStateStore;
+import io.agentscope.core.state.InMemoryAgentStateStore;
+import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.extensions.model.openai.OpenAIChatModel;
 import io.agentscope.extensions.mysql.state.MysqlAgentStateStore;
@@ -11,33 +17,41 @@ import io.ddd4j.ai.extension.agent.agent.SpringAiToolkitBuilder;
 import io.ddd4j.ai.extension.agent.properties.AgentProperties;
 import io.ddd4j.ai.extension.agent.service.AgentService;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.AnyNestedCondition;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Primary;
-
-import java.util.List;
+import org.springframework.util.ClassUtils;
+import org.springframework.util.StringUtils;
 
 /**
  * 智能体自动装配：暴露 Agentscope {@link HarnessAgent}（ReAct + 多智能体 + 记忆压缩）
  * 与 Agentscope {@link Toolkit}（Spring AI ToolCallback 兼容注册）为业务可注入 Bean；
  * 默认 {@link AgentService} 端口由 {@link AgentScopeAgentAdapter} 薄包装 HarnessAgent 提供。
  *
- * <p>装配条件：需要 OpenAI 兼容 API Key（{@code ddd4j.ai.agent.api-key}）或业务侧注入
+ * <p>装配条件：需要本机推理端点、OpenAI 兼容 API Key（{@code ddd4j.ai.agent.api-key}）或业务侧注入
  * {@link Model} Bean；否则回退不装配（业务侧无 LLM 凭证时静默跳过）。
  *
  * @author ddd4j
  */
-@AutoConfiguration(afterName = "io.ddd4j.ai.extension.chat.autoconfigure.ChatAutoConfiguration")
+@AutoConfiguration(afterName = {"io.ddd4j.ai.extension.chat.autoconfigure.ChatAutoConfiguration",
+        "io.ddd4j.ai.extension.mcp.autoconfigure.McpAutoConfiguration"})
 @ConditionalOnClass({HarnessAgent.class, OpenAIChatModel.class})
 @ConditionalOnProperty(name = "ddd4j.ai.agent.enabled", havingValue = "true", matchIfMissing = true)
 @EnableConfigurationProperties(AgentProperties.class)
 public class AgentAutoConfiguration {
+
+    /** Spring Boot 自动装配入口。 */
+    public AgentAutoConfiguration() {
+    }
 
     /**
      * 将 {@code AgentProperties#getSubagents()} 声明转换为 Agentscope 子智能体声明列表（静态供测试）。
@@ -75,33 +89,58 @@ public class AgentAutoConfiguration {
 
     /**
      * 装配 Agentscope OpenAI 兼容 {@link Model}：仅在配置了
-     * {@code ddd4j.ai.agent.api-key} 且业务未注入 {@link Model} Bean 时生效。
+     * {@code ddd4j.ai.agent.api-key} 或本地服务地址且业务未注入 {@link Model} Bean 时生效。
      *
      * @param properties 智能体配置属性（API Key、模型名、Base URL）
      * @return 构建完成的 {@link Model} 实例
      */
     @Bean
     @ConditionalOnMissingBean(Model.class)
-    @ConditionalOnProperty(name = "ddd4j.ai.agent.api-key")
+    @Conditional(ModelConfigured.class)
     public Model agentscopeModel(AgentProperties properties) {
+        String base = properties.getBaseUrl();
+        String key = properties.getApiKey();
+        if (!StringUtils.hasText(properties.getModelName())) {
+            throw new IllegalArgumentException("ddd4j.ai.agent.model-name is required");
+        }
         OpenAIChatModel.Builder builder = OpenAIChatModel.builder()
-                .apiKey(properties.getApiKey())
-                .modelName(properties.getModelName());
-        if (properties.getBaseUrl() != null && !properties.getBaseUrl().isBlank()) {
-            builder.baseUrl(properties.getBaseUrl());
+                .modelName(properties.getModelName()).stream(properties.isStream());
+        if (StringUtils.hasText(base)) {
+            URI endpoint = URI.create(base);
+            if (Objects.isNull(endpoint.getHost()) || Objects.nonNull(endpoint.getUserInfo())
+                    || !List.of("https", "http").contains(endpoint.getScheme())) {
+                throw new IllegalArgumentException("Invalid ddd4j.ai.agent.base-url");
+            }
+            builder.baseUrl(base);
+        }
+        if (StringUtils.hasText(key)) {
+            builder.apiKey(key);
+        } else if (!StringUtils.hasText(base)
+                || !List.of("localhost", "127.0.0.1", "[::1]").contains(URI.create(base).getHost())) {
+            throw new IllegalArgumentException("ddd4j.ai.agent.api-key is required for remote endpoints");
         }
         return builder.build();
     }
 
+    static class ModelConfigured extends AnyNestedCondition {
+        ModelConfigured() {
+            super(ConfigurationPhase.REGISTER_BEAN);
+        }
+
+        @ConditionalOnProperty(name = "ddd4j.ai.agent.api-key")
+        static class WithKey {
+        }
+
+        @ConditionalOnProperty(name = "ddd4j.ai.agent.base-url")
+        static class WithEndpoint {
+        }
+    }
+
     /**
-     * 装配 Agentscope {@link Toolkit}，并将容器内全部 Spring AI
-     * {@link ToolCallback} 注册为智能体工具。
-     *
-     * @param toolCallbacks 容器内的工具回调提供器，可为空
-     * @return 装配完成的 {@link Toolkit}
+     * 保留原有工厂方法，供仅需要 Spring AI 工具的代码直接调用。
+     * @param toolCallbacks 容器内的业务工具回调
+     * @return 含 Spring AI 工具的独立工具集
      */
-    @Bean
-    @ConditionalOnMissingBean(Toolkit.class)
     public Toolkit agentscopeToolkit(ObjectProvider<List<ToolCallback>> toolCallbacks) {
         Toolkit toolkit = new Toolkit();
         List<ToolCallback> callbacks = toolCallbacks.getIfAvailable();
@@ -109,6 +148,48 @@ public class AgentAutoConfiguration {
             SpringAiToolkitBuilder.registerSpringAiTools(callbacks, toolkit);
         }
         return toolkit;
+    }
+
+    /**
+     * 装配 Agentscope {@link Toolkit}，并将容器内全部 Spring AI
+     * {@link ToolCallback} 注册为智能体工具。
+     *
+     * @param toolCallbacks 容器内的工具回调提供器，可为空
+     * @param nativeTools 原生 AgentScope 工具
+     * @param properties 授权配置
+     * @param beans 可选的 Ddd4j MCP 端口来源
+     * @return 装配完成的 {@link Toolkit}
+     */
+    @Bean(name = "agentscopeToolkit")
+    @ConditionalOnMissingBean(Toolkit.class)
+    public Toolkit configureAgentToolkit(ObjectProvider<List<ToolCallback>> toolCallbacks,
+                                     ObjectProvider<AgentTool> nativeTools, AgentProperties properties,
+                                     ListableBeanFactory beans) {
+        Toolkit toolkit = agentscopeToolkit(toolCallbacks);
+        nativeTools.orderedStream().forEach(tool -> {
+            if (toolkit.getToolNames().contains(tool.getName())) {
+                throw new IllegalStateException("Duplicate agent tool: " + tool.getName());
+            }
+            toolkit.registerAgentTool(tool);
+        });
+        if (!properties.getMcpTools().isEmpty()) {
+            if (!ClassUtils.isPresent("io.ddd4j.ai.extension.mcp.service.McpToolProvider", getClass().getClassLoader())) {
+                throw new IllegalStateException("ddd4j.ai.agent.mcp-tools requires ddd4j-ai-extension-mcp");
+            }
+            McpAgentTools.register(toolkit, properties.getMcpTools(), beans);
+        }
+        return toolkit;
+    }
+
+    /**
+     * 默认状态仅保存在当前进程，避免同名智能体读取其他应用的本地文件。
+     * @return 独立内存状态库
+     */
+    @Bean
+    @ConditionalOnMissingBean(AgentStateStore.class)
+    @ConditionalOnProperty(name = "ddd4j.ai.agent.state-store", havingValue = "none", matchIfMissing = true)
+    public InMemoryAgentStateStore inMemoryAgentStateStore() {
+        return new InMemoryAgentStateStore();
     }
 
     /**

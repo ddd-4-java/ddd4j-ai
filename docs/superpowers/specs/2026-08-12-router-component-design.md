@@ -61,3 +61,7 @@ ddd4j-ai-extension-router/src/main/java/io/ddd4j/ai/cmpt/router
 ## 8. 测试策略
 
 - 各路由策略单测；故障转移回路测试；并发下权重分布校验。
+
+## 示例接入与验收（2026-12-16）
+
+[双客户端轮询](../../../ddd4j-ai-samples/ddd4j-ai-sample-router/README.md) 可为次客户端分别设置 Ollama 或 OpenAI 兼容接口。远程仅接受 HTTPS，密钥单独注入，拒绝将凭据写入 URL。仅选用兼容接口时构造独立模型。使用两种系统提示时不能将回答差异单独归因于模型。

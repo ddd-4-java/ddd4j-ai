@@ -64,3 +64,9 @@ ddd4j-ai-extension-ocr/src/main/java/io/ddd4j/ai/cmpt/ocr
 ## 8. 测试策略
 
 - 各 Parser 对样例文档解析单测；大 PDF 分页/分块正确性；格式自动识别测试。
+
+## 示例接入与验收（2026-12-16）
+
+[本机文档读取](../../../ddd4j-ai-samples/ddd4j-ai-sample-document/README.md) 保持已有 DocumentReader 能力，PDFBox 和 Tika 文本层提取照常工作。显式选择视觉模型后，通过 `VisionOcrService` 将本地图片作为 Media 与问题一起发送给 ChatModel。图片必须为普通 PNG 或 JPEG 文件，每张不超过 8 MiB 和 1600 万像素，每个请求最多四张。拒绝链接、截断、过滤和非文本结果。
+
+[OCR](../../../ddd4j-ai-samples/ddd4j-ai-sample-ocr/README.md) 将模型与任务组合限制在四套提示词清单中，JSON 请求明确指定结构化输出，金额、日期和单号由 Java 校验。多张票据逐张识别、按编号拒绝重复、以 BigDecimal 精确求和。[Vision](../../../ddd4j-ai-samples/ddd4j-ai-sample-vision/README.md) 支持理解与多图比较。[Image](../../../ddd4j-ai-samples/ddd4j-ai-sample-image/README.md) 独立调用图像生成接口，需用户配置端点与凭据，注意计费。

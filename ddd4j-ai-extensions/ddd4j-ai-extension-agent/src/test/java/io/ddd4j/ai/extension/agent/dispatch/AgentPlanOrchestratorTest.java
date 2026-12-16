@@ -3,16 +3,20 @@ package io.ddd4j.ai.extension.agent.dispatch;
 import java.util.List;
 import java.util.Map;
 
+import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.AssistantMessage;
 import io.agentscope.core.message.Msg;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.ddd4j.ai.extension.agent.agent.AgentExecutionException;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -24,7 +28,7 @@ class AgentPlanOrchestratorTest {
 
     private static HarnessAgent stubHarness(java.util.Queue<String> replies) {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.call(any(Msg.class))).thenAnswer(inv -> {
+        when(harness.call(any(Msg.class), any(RuntimeContext.class))).thenAnswer(inv -> {
             String next = replies.isEmpty() ? "fallback" : replies.poll();
             return reactor.core.publisher.Mono.just(new AssistantMessage(next));
         });
@@ -39,7 +43,7 @@ class AgentPlanOrchestratorTest {
         String planId = orchestrator.submitPlan("make tea",
                 List.of("boil water", "add leaves"));
 
-        var tasks = orchestrator.tasksOf(planId);
+        List<AgentDispatchTask> tasks = orchestrator.tasksOf(planId);
         assertThat(tasks).hasSize(2);
         assertThat(tasks).allSatisfy(t -> assertThat(t.status()).isEqualTo(AgentDispatchTask.PENDING));
     }
@@ -69,7 +73,7 @@ class AgentPlanOrchestratorTest {
     @Test
     void dispatchAll_taskFailure_markedFailedNotThrown() {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.call(any(Msg.class)))
+        when(harness.call(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(reactor.core.publisher.Mono.just(new AssistantMessage("ok")))
                 .thenReturn(reactor.core.publisher.Mono.error(new IllegalStateException("tool down")));
         InMemoryAgentDispatchTaskRepository repository = new InMemoryAgentDispatchTaskRepository();
@@ -100,7 +104,7 @@ class AgentPlanOrchestratorTest {
     @Test
     void mergeResults_withFailedTask_throws() {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.call(any(Msg.class)))
+        when(harness.call(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(reactor.core.publisher.Mono.error(new IllegalStateException("down")));
         InMemoryAgentDispatchTaskRepository repository = new InMemoryAgentDispatchTaskRepository();
         AgentPlanOrchestrator orchestrator = new AgentPlanOrchestrator(harness, repository);
@@ -126,7 +130,7 @@ class AgentPlanOrchestratorTest {
     void dispatchAllAsync_nonBlockingThread_succeeds() {
         HarnessAgent harness = mock(HarnessAgent.class);
         // 加延迟：瞬时完成会掩盖 NonBlocking 检查，必须让调用真的耗时
-        when(harness.call(any(Msg.class)))
+        when(harness.call(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(reactor.core.publisher.Mono.<Msg>just(new AssistantMessage("done"))
                         .delayElement(java.time.Duration.ofMillis(150)));
         AgentPlanOrchestrator orchestrator = new AgentPlanOrchestrator(
@@ -145,7 +149,7 @@ class AgentPlanOrchestratorTest {
     @Test
     void dispatchAll_onNonBlockingThread_throwsGuidedError() {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.call(any(Msg.class)))
+        when(harness.call(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(reactor.core.publisher.Mono.<Msg>just(new AssistantMessage("x"))
                         .delayElement(java.time.Duration.ofMillis(150)));
         AgentPlanOrchestrator orchestrator = new AgentPlanOrchestrator(
@@ -158,5 +162,19 @@ class AgentPlanOrchestratorTest {
                 .block())
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("dispatchAllAsync");
+    }
+
+    @Test
+    void dispatchAndMergeUseSeparateSessionKeys() {
+        HarnessAgent harness = stubHarness(new java.util.concurrent.ConcurrentLinkedQueue<>());
+        AgentPlanOrchestrator orchestrator = new AgentPlanOrchestrator(harness, new InMemoryAgentDispatchTaskRepository());
+        String plan = orchestrator.submitPlan("report", List.of("sales", "refunds"));
+        orchestrator.dispatchAll(plan);
+        orchestrator.mergeResults(plan);
+        ArgumentCaptor<RuntimeContext> contexts = ArgumentCaptor.forClass(RuntimeContext.class);
+        verify(harness, times(3)).call(any(Msg.class), contexts.capture());
+        List<AgentDispatchTask> tasks = orchestrator.tasksOf(plan);
+        assertThat(contexts.getAllValues()).extracting(RuntimeContext::getSessionId)
+                .containsExactlyInAnyOrder("task-" + tasks.get(0).id(), "task-" + tasks.get(1).id(), "merge-" + plan);
     }
 }

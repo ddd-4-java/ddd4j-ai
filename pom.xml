@@ -26,8 +26,6 @@
         <subproject>ddd4j-ai-extensions</subproject>
         <subproject>ddd4j-ai-parent</subproject>
         <subproject>ddd4j-ai-samples</subproject>
-        <subproject>ddd4j-ai-sample-app</subproject>
-        <subproject>ddd4j-ai-sdk-deps</subproject>
     </subprojects>
 
     <properties>
@@ -170,9 +168,6 @@
                 <plugin>
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
-                    <configuration>
-                        <finalName>${project.build.finalName}</finalName>
-                    </configuration>
                     <executions>
                         <execution>
                             <goals>

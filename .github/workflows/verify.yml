@@ -5,6 +5,8 @@ on:
     branches:
       - master
       - feature/**
+      - 2.0.x
+      - 3.0.x
   pull_request:
 
 permissions:
@@ -97,6 +99,6 @@ jobs:
           ./mvnw -U -Denforcer.skip=true -B -DskipTests=false
           -Dtest='OllamaChatIntegrationTest,OllamaEmbeddingIntegrationTest,RagSmokeIntegrationTest,SampleAppOllamaSmokeTest'
           -Dsurefire.failIfNoSpecifiedTests=false
-          -pl ddd4j-ai-extensions/ddd4j-ai-extension-chat,ddd4j-ai-extensions/ddd4j-ai-extension-embedding,ddd4j-ai-extensions/ddd4j-ai-extension-rag,ddd4j-ai-sample-app
+          -pl ddd4j-ai-extensions/ddd4j-ai-extension-chat,ddd4j-ai-extensions/ddd4j-ai-extension-embedding,ddd4j-ai-extensions/ddd4j-ai-extension-rag,ddd4j-ai-samples/ddd4j-ai-sample-app
           -am
           test

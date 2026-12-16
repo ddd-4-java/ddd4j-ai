@@ -7,6 +7,8 @@ import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -24,15 +26,17 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class DashScopeRealtimeTtsServiceTest {
 
+    private static final Duration VERIFY_TIMEOUT = Duration.ofSeconds(5);
+
     private static byte[] audioBytes(String s) {
         return s.getBytes(StandardCharsets.UTF_8);
     }
 
-    private static JsonObject audioDeltaEvent(String base64) {
+    private static JsonObject audioDeltaEvent(byte[] bytes) {
         JsonObject ev = new JsonObject();
         ev.addProperty("type", "response.audio.delta");
         JsonObject audio = new JsonObject();
-        audio.addProperty("delta", base64);
+        audio.addProperty("delta", Base64.getEncoder().encodeToString(bytes));
         ev.add("audio", audio);
         return ev;
     }
@@ -45,24 +49,19 @@ class DashScopeRealtimeTtsServiceTest {
 
     @Test
     void streamSynthesize_emitsEachAudioChunkAndCompletes() {
-        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient();
+        byte[] first = audioBytes("hello ");
+        byte[] second = audioBytes("world");
+        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient(
+                audioDeltaEvent(first), audioDeltaEvent(second), responseDoneEvent());
         TtsMetrics metrics = new TtsMetrics();
         DashScopeRealtimeTtsService service = new DashScopeRealtimeTtsService(client, metrics, "Cherry");
 
-        byte[] first = audioBytes("hello ");
-        byte[] second = audioBytes("world");
-
-        // 订阅后立即推送两个 delta + done
-        Flux<byte[]> audio = service.streamSynthesize("hello world", "Cherry")
-                .doOnSubscribe(s -> client.deliver(audioDeltaEvent(Base64.getEncoder().encodeToString(first))))
-                .doOnSubscribe(s -> client.deliver(audioDeltaEvent(Base64.getEncoder().encodeToString(second))))
-                .doOnSubscribe(s -> client.deliver(responseDoneEvent()));
-
+        Flux<byte[]> audio = service.streamSynthesize("hello world", "Cherry");
         StepVerifier.create(audio)
-                .expectNextMatches(arr -> java.util.Arrays.equals(arr, first))
-                .expectNextMatches(arr -> java.util.Arrays.equals(arr, second))
+                .expectNextMatches(arr -> Arrays.equals(arr, first))
+                .expectNextMatches(arr -> Arrays.equals(arr, second))
                 .expectComplete()
-                .verify();
+                .verify(VERIFY_TIMEOUT);
 
         // TTFA 应被记录（一次）
         assertThat(metrics.sampleCount()).isEqualTo(1);
@@ -75,18 +74,15 @@ class DashScopeRealtimeTtsServiceTest {
 
     @Test
     void streamSynthesize_recordsTtfaOnce() {
-        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient();
+        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient(
+                audioDeltaEvent(audioBytes("a")), audioDeltaEvent(audioBytes("b")), responseDoneEvent());
         TtsMetrics metrics = new TtsMetrics();
         DashScopeRealtimeTtsService service = new DashScopeRealtimeTtsService(client, metrics, "Cherry");
 
-        byte[] a = audioBytes("a");
-        byte[] b = audioBytes("b");
-        Flux<byte[]> audio = service.streamSynthesize("ab", "Cherry")
-                .doOnSubscribe(s -> client.deliver(audioDeltaEvent(Base64.getEncoder().encodeToString(a))))
-                .doOnSubscribe(s -> client.deliver(audioDeltaEvent(Base64.getEncoder().encodeToString(b))))
-                .doOnSubscribe(s -> client.deliver(responseDoneEvent()));
-
-        StepVerifier.create(audio).expectNextCount(2).expectComplete().verify();
+        StepVerifier.create(service.streamSynthesize("ab", "Cherry"))
+                .expectNextCount(2)
+                .expectComplete()
+                .verify(VERIFY_TIMEOUT);
 
         // 多次 audio delta 仍只产生 1 次 TTFA 采样
         assertThat(metrics.sampleCount()).isEqualTo(1);
@@ -94,63 +90,44 @@ class DashScopeRealtimeTtsServiceTest {
 
     @Test
     void streamSynthesize_usesDefaultVoiceWhenVoiceBlank() {
-        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient();
+        byte[] a = audioBytes("a");
+        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient(audioDeltaEvent(a), responseDoneEvent());
         TtsMetrics metrics = new TtsMetrics();
         DashScopeRealtimeTtsService service = new DashScopeRealtimeTtsService(client, metrics, "Cherry");
 
-        byte[] a = audioBytes("a");
-        Flux<byte[]> audio = service.streamSynthesize("hi", null)
-                .doOnSubscribe(s -> client.deliver(audioDeltaEvent(Base64.getEncoder().encodeToString(a))))
-                .doOnSubscribe(s -> client.deliver(responseDoneEvent()));
-
-        StepVerifier.create(audio).expectNextMatches(arr -> java.util.Arrays.equals(arr, a)).expectComplete().verify();
+        StepVerifier.create(service.streamSynthesize("hi", null))
+                .expectNextMatches(arr -> Arrays.equals(arr, a))
+                .expectComplete()
+                .verify(VERIFY_TIMEOUT);
 
         assertThat(service.getDefaultVoice()).isEqualTo("Cherry");
     }
 
     @Test
     void streamSynthesize_ignoresNonAudioEvents() {
-        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient();
-        TtsMetrics metrics = new TtsMetrics();
-        DashScopeRealtimeTtsService service = new DashScopeRealtimeTtsService(client, metrics, "Cherry");
-
         byte[] a = audioBytes("a");
         JsonObject sessionCreated = new JsonObject();
         sessionCreated.addProperty("type", "session.created");
+        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient(
+                sessionCreated, audioDeltaEvent(a), responseDoneEvent());
+        TtsMetrics metrics = new TtsMetrics();
+        DashScopeRealtimeTtsService service = new DashScopeRealtimeTtsService(client, metrics, "Cherry");
 
-        Flux<byte[]> audio = service.streamSynthesize("hi", "Cherry")
-                .doOnSubscribe(s -> client.deliver(sessionCreated))
-                .doOnSubscribe(s -> client.deliver(audioDeltaEvent(Base64.getEncoder().encodeToString(a))))
-                .doOnSubscribe(s -> client.deliver(responseDoneEvent()));
-
-        StepVerifier.create(audio).expectNextMatches(arr -> java.util.Arrays.equals(arr, a)).expectComplete().verify();
+        StepVerifier.create(service.streamSynthesize("hi", "Cherry"))
+                .expectNextMatches(arr -> Arrays.equals(arr, a))
+                .expectComplete()
+                .verify(VERIFY_TIMEOUT);
         assertThat(metrics.sampleCount()).isEqualTo(1);
     }
 
     @Test
     void synthesize_aggregatesAllBytes() throws Exception {
-        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient();
+        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient(
+                audioDeltaEvent(audioBytes("foo")), audioDeltaEvent(audioBytes("bar")), responseDoneEvent());
         TtsMetrics metrics = new TtsMetrics();
         DashScopeRealtimeTtsService service = new DashScopeRealtimeTtsService(client, metrics, "Cherry");
 
-        byte[] a = audioBytes("foo");
-        byte[] b = audioBytes("bar");
-
-        // 在独立线程推送 delta，避免订阅竞态
-        Thread pusher = new Thread(() -> {
-            try {
-                Thread.sleep(50);
-                client.deliver(audioDeltaEvent(Base64.getEncoder().encodeToString(a)));
-                client.deliver(audioDeltaEvent(Base64.getEncoder().encodeToString(b)));
-                client.deliver(responseDoneEvent());
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-        });
-        pusher.start();
-
         byte[] result = service.synthesize("foobar", "Cherry");
-        pusher.join();
 
         assertThat(new String(result, StandardCharsets.UTF_8)).isEqualTo("foobar");
         assertThat(metrics.sampleCount()).isEqualTo(1);
@@ -158,19 +135,18 @@ class DashScopeRealtimeTtsServiceTest {
 
     @Test
     void streamSynthesize_propagatesCloseEvent() {
-        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient();
+        FakeDashScopeRealtimeClient client = new FakeDashScopeRealtimeClient(1000, "normal");
         TtsMetrics metrics = new TtsMetrics();
         DashScopeRealtimeTtsService service = new DashScopeRealtimeTtsService(client, metrics, "Cherry");
 
-        Flux<byte[]> audio = service.streamSynthesize("hi", "Cherry")
-                .doOnSubscribe(s -> client.deliverClose(1000, "normal"));
-
-        StepVerifier.create(audio).expectComplete().verify();
+        StepVerifier.create(service.streamSynthesize("hi", "Cherry"))
+                .expectComplete()
+                .verify(VERIFY_TIMEOUT);
     }
 
     /**
-     * 假的 DashScope 客户端：保留事件回调，让测试通过 {@link #deliver(JsonObject)}
-     * 主动推送音频 delta，验证服务正确桥接到 Sink。
+     * 由服务的异步驱动触发响应。收到 {@link #finish()} 后才发送预设事件，
+     * 让流完成信号与客户端调用建立明确的先后关系。
      */
     static final class FakeDashScopeRealtimeClient implements DashScopeRealtimeClient {
 
@@ -180,8 +156,21 @@ class DashScopeRealtimeTtsServiceTest {
         private final AtomicInteger finishCalls = new AtomicInteger();
         private final AtomicInteger closeCalls = new AtomicInteger();
 
+        private final Runnable response;
         private Consumer<JsonObject> eventHandler;
         private BiConsumer<Integer, String> closeHandler;
+
+        FakeDashScopeRealtimeClient(JsonObject... events) {
+            this.response = () -> {
+                for (JsonObject event : events) {
+                    eventHandler.accept(event);
+                }
+            };
+        }
+
+        FakeDashScopeRealtimeClient(int closeCode, String reason) {
+            this.response = () -> closeHandler.accept(closeCode, reason);
+        }
 
         @Override
         public void connect() {
@@ -201,6 +190,7 @@ class DashScopeRealtimeTtsServiceTest {
         @Override
         public void finish() {
             finishCalls.incrementAndGet();
+            response.run();
         }
 
         @Override
@@ -218,16 +208,5 @@ class DashScopeRealtimeTtsServiceTest {
             this.closeHandler = handler;
         }
 
-        void deliver(JsonObject ev) {
-            if (eventHandler != null) {
-                eventHandler.accept(ev);
-            }
-        }
-
-        void deliverClose(int code, String reason) {
-            if (closeHandler != null) {
-                closeHandler.accept(code, reason);
-            }
-        }
     }
 }

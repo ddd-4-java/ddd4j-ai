@@ -35,18 +35,22 @@ public final class DocumentTable {
         this.rows = rows;
     }
 
+    /** {@return 表头（多行表头按行排列）} */
     public List<List<String>> headers() {
         return headers;
     }
 
+    /** {@return 数据行} */
     public List<List<String>> rows() {
         return rows;
     }
 
+    /** {@return 表头（多行表头按行排列）} */
     public List<List<String>> getHeaders() {
         return headers();
     }
 
+    /** {@return 数据行} */
     public List<List<String>> getRows() {
         return rows();
     }

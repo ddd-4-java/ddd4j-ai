@@ -1,0 +1,7 @@
+Exception in thread "main" java.lang.NumberFormatException: For input string: "N/A"
+	at java.base/java.lang.NumberFormatException.forInputString(NumberFormatException.java:67)
+	at java.base/java.lang.Integer.parseInt(Integer.java:662)
+	at java.base/java.lang.Integer.parseInt(Integer.java:778)
+	at QuantityParser.parse(QuantityParser.java:4)
+	at QuantityParserTest.check(QuantityParserTest.java:12)
+	at QuantityParserTest.main(QuantityParserTest.java:4)

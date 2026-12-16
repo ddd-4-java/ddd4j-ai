@@ -3,6 +3,9 @@ package io.ddd4j.ai.extension.agent.agent;
 import java.util.List;
 
 import io.agentscope.core.agent.Event;
+import io.agentscope.core.agent.RuntimeContext;
+import io.agentscope.core.agent.StreamOptions;
+import static org.mockito.ArgumentMatchers.anyList;
 import io.agentscope.core.message.AssistantMessage;
 import io.agentscope.core.message.Msg;
 import io.agentscope.core.message.UserMessage;
@@ -30,7 +33,7 @@ class AgentScopeAgentAdapterTest {
     void execute_returnsAgentResultFromAssistantMessage() {
         HarnessAgent harness = mock(HarnessAgent.class);
         AssistantMessage response = new AssistantMessage("hello back");
-        when(harness.call(any(Msg.class))).thenReturn(Mono.just(response));
+        when(harness.call(any(Msg.class), any(RuntimeContext.class))).thenReturn(Mono.just(response));
 
         AgentScopeAgentAdapter adapter = new AgentScopeAgentAdapter(harness);
         var result = adapter.execute(io.ddd4j.ai.extension.agent.service.AgentTask.of("hello"));
@@ -43,7 +46,7 @@ class AgentScopeAgentAdapterTest {
     void execute_harnessEmitsAssistantMessageAsResult() {
         HarnessAgent harness = mock(HarnessAgent.class);
         AssistantMessage response = new AssistantMessage("ok");
-        when(harness.call(any(Msg.class))).thenReturn(Mono.just(response));
+        when(harness.call(any(Msg.class), any(RuntimeContext.class))).thenReturn(Mono.just(response));
 
         AgentScopeAgentAdapter adapter = new AgentScopeAgentAdapter(harness);
         var result = adapter.execute(io.ddd4j.ai.extension.agent.service.AgentTask.of("test"));
@@ -55,7 +58,7 @@ class AgentScopeAgentAdapterTest {
     @Test
     void execute_harnessCallFails_throwsAgentExecution() {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.call(any(Msg.class))).thenReturn(Mono.error(new IllegalStateException("down")));
+        when(harness.call(any(Msg.class), any(RuntimeContext.class))).thenReturn(Mono.error(new IllegalStateException("down")));
 
         AgentScopeAgentAdapter adapter = new AgentScopeAgentAdapter(harness);
 
@@ -69,7 +72,7 @@ class AgentScopeAgentAdapterTest {
         HarnessAgent harness = mock(HarnessAgent.class);
         Event event = mock(Event.class);
         when(event.getType()).thenReturn(io.agentscope.core.agent.EventType.TOOL_RESULT);
-        when(harness.stream(any(Msg.class), any(io.agentscope.core.agent.StreamOptions.class)))
+        when(harness.stream(anyList(), any(StreamOptions.class), any(RuntimeContext.class)))
                 .thenReturn(Flux.just(event));
 
         AgentScopeAgentAdapter adapter = new AgentScopeAgentAdapter(harness);
@@ -84,7 +87,7 @@ class AgentScopeAgentAdapterTest {
     @Test
     void stream_emptyEventsStream_completesEmpty() {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.stream(any(Msg.class), any(io.agentscope.core.agent.StreamOptions.class)))
+        when(harness.stream(anyList(), any(StreamOptions.class), any(RuntimeContext.class)))
                 .thenReturn(Flux.<Event>empty());
 
         AgentScopeAgentAdapter adapter = new AgentScopeAgentAdapter(harness);
@@ -103,7 +106,7 @@ class AgentScopeAgentAdapterTest {
     @Test
     void stream_streamError_propagatesAsAgentExecution() {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.stream(any(Msg.class), any(io.agentscope.core.agent.StreamOptions.class)))
+        when(harness.stream(anyList(), any(StreamOptions.class), any(RuntimeContext.class)))
                 .thenReturn(Flux.<Event>error(new IllegalStateException("stream down")));
 
         AgentScopeAgentAdapter adapter = new AgentScopeAgentAdapter(harness);
@@ -122,7 +125,7 @@ class AgentScopeAgentAdapterTest {
     void streamEvents_delegatesToHarnessAgent() {
         HarnessAgent harness = mock(HarnessAgent.class);
         var delta = new io.agentscope.core.event.TextBlockDeltaEvent("r1", "b1", "你好");
-        when(harness.streamEvents(any(Msg.class)))
+        when(harness.streamEvents(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(Flux.<io.agentscope.core.event.AgentEvent>just(delta));
 
         AgentScopeAgentAdapter adapter = new AgentScopeAgentAdapter(harness);
@@ -133,7 +136,7 @@ class AgentScopeAgentAdapterTest {
         assertThat(events).hasSize(1);
         assertThat(((io.agentscope.core.event.TextBlockDeltaEvent) events.get(0)).getDelta())
                 .isEqualTo("你好");
-        verify(harness).streamEvents(any(Msg.class));
+        verify(harness).streamEvents(any(Msg.class), any(RuntimeContext.class));
     }
 
     @Test
@@ -142,7 +145,7 @@ class AgentScopeAgentAdapterTest {
         var e1 = new io.agentscope.core.event.TextBlockDeltaEvent("r1", "b1", "你");
         var e2 = new io.agentscope.core.event.TextBlockDeltaEvent("r1", "b1", "好");
         var e3 = new io.agentscope.core.event.TextBlockDeltaEvent("r1", "b1", "！");
-        when(harness.streamEvents(any(Msg.class)))
+        when(harness.streamEvents(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(Flux.<io.agentscope.core.event.AgentEvent>just(e1, e2, e3));
 
         AgentScopeAgentAdapter adapter = new AgentScopeAgentAdapter(harness);
@@ -157,7 +160,7 @@ class AgentScopeAgentAdapterTest {
     @Test
     void streamEvents_mapsErrorToAgentExecutionException() {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.streamEvents(any(Msg.class)))
+        when(harness.streamEvents(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(Flux.<io.agentscope.core.event.AgentEvent>error(
                         new IllegalStateException("streamEvents down")));
 
@@ -183,7 +186,7 @@ class AgentScopeAgentAdapterTest {
     void executeAsync_nonBlockingThread_succeeds() {
         HarnessAgent harness = mock(HarnessAgent.class);
         // 加延迟：瞬时完成会掩盖 NonBlocking 检查，必须让调用真的耗时
-        when(harness.call(any(Msg.class)))
+        when(harness.call(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(Mono.<Msg>just(new AssistantMessage("async answer"))
                         .delayElement(java.time.Duration.ofMillis(200)));
 
@@ -201,7 +204,7 @@ class AgentScopeAgentAdapterTest {
     @Test
     void execute_onNonBlockingThread_throwsGuidedError() {
         HarnessAgent harness = mock(HarnessAgent.class);
-        when(harness.call(any(Msg.class)))
+        when(harness.call(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(Mono.<Msg>just(new AssistantMessage("x"))
                         .delayElement(java.time.Duration.ofMillis(200)));
 

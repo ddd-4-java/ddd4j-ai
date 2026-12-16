@@ -3,8 +3,10 @@ package io.ddd4j.ai.extension.agent.agent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 import io.agentscope.core.agent.Event;
+import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.agent.StreamOptions;
 import io.agentscope.core.event.AgentEvent;
 import io.agentscope.core.message.AssistantMessage;
@@ -18,6 +20,7 @@ import io.ddd4j.ai.extension.agent.service.AgentTask;
 import io.ddd4j.ai.extension.agent.util.BlockingCallGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.StringUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -62,6 +65,12 @@ public final class AgentScopeAgentAdapter implements AgentService {
         return new AgentResult(fallback, steps, conversationId);
     }
 
+    // 缺省会话会回退到 agent 名称。无会话请求每次订阅都分配独立 ID。
+    private static RuntimeContext context(AgentTask task) {
+        String id = StringUtils.hasText(task.conversationId()) ? task.conversationId() : UUID.randomUUID().toString();
+        return RuntimeContext.builder().userId(task.getUserId()).sessionId(id).build();
+    }
+
     private static String extractText(Msg msg) {
         if (msg == null) {
             return "";
@@ -75,7 +84,7 @@ public final class AgentScopeAgentAdapter implements AgentService {
         Objects.requireNonNull(task, "task");
         BlockingCallGuard.requireBlockingCapableThread("executeAsync(task)");
         try {
-            Msg response = harnessAgent.call(new UserMessage(task.instruction())).block();
+            Msg response = harnessAgent.call(new UserMessage(task.instruction()), context(task)).block();
             return toResult(response, task.conversationId());
         } catch (RuntimeException e) {
             log.warn("agentscope execute failed: {}", e.getMessage());
@@ -92,7 +101,7 @@ public final class AgentScopeAgentAdapter implements AgentService {
     @Override
     public Mono<AgentResult> executeAsync(AgentTask task) {
         Objects.requireNonNull(task, "task");
-        return harnessAgent.call(new UserMessage(task.instruction()))
+        return Mono.defer(() -> harnessAgent.call(new UserMessage(task.instruction()), context(task)))
                 .map(response -> toResult(response, task.conversationId()))
                 .onErrorMap(RuntimeException.class, e -> {
                     log.warn("agentscope executeAsync failed: {}", e.getMessage());
@@ -104,7 +113,8 @@ public final class AgentScopeAgentAdapter implements AgentService {
     @Override
     public Flux<AgentStep> stream(AgentTask task) {
         Objects.requireNonNull(task, "task");
-        return harnessAgent.stream(new UserMessage(task.instruction()), StreamOptions.defaults())
+        return Flux.defer(() -> harnessAgent.stream(List.of(new UserMessage(task.instruction())),
+                        StreamOptions.defaults(), context(task)))
                 .map(this::toStep)
                 .onErrorMap(RuntimeException.class, e -> {
                     log.warn("agentscope stream failed: {}", e.getMessage());
@@ -135,7 +145,7 @@ public final class AgentScopeAgentAdapter implements AgentService {
     @Override
     public Flux<AgentEvent> streamEvents(AgentTask task) {
         Objects.requireNonNull(task, "task");
-        return harnessAgent.streamEvents(new UserMessage(task.instruction()))
+        return Flux.defer(() -> harnessAgent.streamEvents(new UserMessage(task.instruction()), context(task)))
                 .onErrorMap(RuntimeException.class, e -> {
                     log.warn("agentscope streamEvents failed: {}", e.getMessage());
                     return new AgentExecutionException(

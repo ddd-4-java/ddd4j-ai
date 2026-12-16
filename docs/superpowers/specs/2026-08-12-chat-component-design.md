@@ -66,3 +66,7 @@ ddd4j-ai-extension-chat/src/main/java/io/ddd4j/ai/cmpt/chat
 ## 8. 测试策略
 
 - 端口契约测试；ChatClient mock 验证 prompt 构造与响应映射；流式分段校验。
+
+## 示例接入与验收（2026-12-16）
+
+[Chat](../../../ddd4j-ai-samples/ddd4j-ai-sample-chat/README.md) 提供同步、流式和同会话连续提问。[Prompt](../../../ddd4j-ai-samples/ddd4j-ai-sample-prompt/README.md) 展示资源模板、系统消息、少样本、Java 结构化输出、Advisor 和事实核查。[Tools](../../../ddd4j-ai-samples/ddd4j-ai-sample-tools/README.md) 由 ChatClient 向模型提供限定工具，工具结果回填后才生成最终回答。取消订单需本机确认，模型不持有审批入口。

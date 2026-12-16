@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Adapted from AgentScope Session Chat, Apache-2.0. -->
+<title>DDD4J · Agent Studio</title>
+<link rel="stylesheet" href="/chat.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">D</span><div><b>DDD4J AI</b><span>AgentScope Java</span></div></div>
+  <div class="connection"><i></i><span id="model">连接中</span></div>
+</header>
+<main>
+  <aside>
+    <button id="new-session" class="primary">＋ 新建会话</button>
+    <label for="sessions">最近会话</label><select id="sessions" size="6" aria-label="最近会话"></select>
+    <section class="guide"><h2>可以这样问</h2><div id="examples"></div></section>
+  </aside>
+  <section class="chat">
+    <div class="chat-heading"><div><h1 id="title">智能体</h1><p id="session-label"></p></div>
+      <span id="status" class="badge">就绪</span></div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <div id="messages" aria-live="polite"></div>
+    <div id="pending" hidden></div>
+    <form id="compose">
+      <label class="sr-only" for="prompt">消息</label>
+      <textarea id="prompt" rows="2" placeholder="输入任务，按 Enter 发送" required maxlength="8000"></textarea>
+      <button id="send" class="primary" disabled>发送</button>
+    </form>
+    <p class="hint privacy">仅供本机体验。消息及工具返回可能发给所配置的模型，请使用非敏感资料。</p>
+  </section>
+  <section class="history">
+    <div class="history-heading"><h2>执行记录</h2><span>本轮</span></div>
+    <dl>
+      <div><dt>调用工具</dt><dd id="calls">0</dd></div>
+      <div><dt>总用量</dt><dd id="tokens">—</dd></div>
+      <div><dt>用时</dt><dd id="elapsed">—</dd></div>
+    </dl>
+    <ol id="trace"></ol>
+    <details><summary>可用工具</summary><div id="tools"></div></details>
+  </section>
+</main>
+<dialog id="detail"><button id="close-detail">关闭</button><h2>工具调用</h2><pre id="payload"></pre></dialog>
+<script src="/chat.js" type="module"></script>
+</body></html>

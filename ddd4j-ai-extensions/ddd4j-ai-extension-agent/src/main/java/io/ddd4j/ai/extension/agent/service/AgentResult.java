@@ -9,9 +9,6 @@ import java.util.List;
 /**
  * 智能体执行结果：最终输出 + 完整步骤轨迹。
  *
- * @param output         最终答案
- * @param steps          执行轨迹（thought/action/observation/result）
- * @param conversationId 会话标识（与任务一致）
  * @author ddd4j
  */
 
@@ -40,26 +37,32 @@ public final class AgentResult {
         this.conversationId = conversationId;
     }
 
+    /** {@return 最终答案} */
     public String output() {
         return output;
     }
 
+    /** {@return 执行轨迹（thought/action/observation/result）} */
     public List<AgentStep> steps() {
         return steps;
     }
 
+    /** {@return 会话标识（与任务一致）} */
     public String conversationId() {
         return conversationId;
     }
 
+    /** {@return 最终答案} */
     public String getOutput() {
         return output();
     }
 
+    /** {@return 执行轨迹（thought/action/observation/result）} */
     public List<AgentStep> getSteps() {
         return steps();
     }
 
+    /** {@return 会话标识（与任务一致）} */
     public String getConversationId() {
         return conversationId();
     }

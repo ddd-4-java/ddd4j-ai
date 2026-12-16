@@ -60,34 +60,42 @@ public final class ToolDefinition {
         Object execute(Map<String, Object> arguments) throws Exception;
     }
 
+    /** {@return 工具名称（路由与诊断标识）} */
     public String name() {
         return name;
     }
 
+    /** {@return 工具说明} */
     public String description() {
         return description;
     }
 
+    /** {@return 工具输入参数的 JSON Schema} */
     public Map<String, Object> parameters() {
         return parameters;
     }
 
+    /** {@return 工具执行回调} */
     public ToolExecutor executor() {
         return executor;
     }
 
+    /** {@return 工具名称（路由与诊断标识）} */
     public String getName() {
         return name();
     }
 
+    /** {@return 工具说明} */
     public String getDescription() {
         return description();
     }
 
+    /** {@return 工具输入参数的 JSON Schema} */
     public Map<String, Object> getParameters() {
         return parameters();
     }
 
+    /** {@return 工具执行回调} */
     public ToolExecutor getExecutor() {
         return executor();
     }

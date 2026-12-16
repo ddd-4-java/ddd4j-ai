@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.1.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.1.0 https://maven.apache.org/xsd/maven-4.1.0.xsd">
+    <modelVersion>4.1.0</modelVersion>
+    <parent>
+        <groupId>io.ddd4j.ai</groupId>
+        <artifactId>ddd4j-ai-samples</artifactId>
+        <version>${revision}</version>
+    </parent>
+
+    <artifactId>ddd4j-ai-sample-mcp</artifactId>
+    <packaging>pom</packaging>
+    <description>MCP 服务与三种独立的调用方式</description>
+
+    <subprojects>
+        <subproject>ddd4j-ai-sample-mcp-server</subproject>
+        <subproject>ddd4j-ai-sample-mcp-client</subproject>
+        <subproject>ddd4j-ai-sample-mcp-agent</subproject>
+        <subproject>ddd4j-ai-sample-mcp-native</subproject>
+    </subprojects>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

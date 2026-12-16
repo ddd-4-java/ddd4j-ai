@@ -177,58 +177,72 @@ public final class FlowNodeSpec {
         }
     }
 
+    /** {@return 节点标识（图内唯一）} */
     public String id() {
         return id;
     }
 
+    /** {@return 节点类型} */
     public FlowNodeType type() {
         return type;
     }
 
+    /** {@return 提示词模板，变量由工作流状态提供} */
     public String prompt() {
         return prompt;
     }
 
+    /** {@return 工具节点目标工具名} */
     public String toolName() {
         return toolName;
     }
 
+    /** {@return TOOL/BRANCH 节点读取的 state 字段} */
     public String inputKey() {
         return inputKey;
     }
 
+    /** {@return LLM/TOOL 节点写入结果的 state 字段} */
     public String outputKey() {
         return outputKey;
     }
 
+    /** {@return BRANCH 节点路由表为state 值 → 下一节点 id} */
     public Map<String, String> branches() {
         return branches;
     }
 
+    /** {@return 节点标识（图内唯一）} */
     public String getId() {
         return id();
     }
 
+    /** {@return 节点类型} */
     public FlowNodeType getType() {
         return type();
     }
 
+    /** {@return 提示词模板，变量由工作流状态提供} */
     public String getPrompt() {
         return prompt();
     }
 
+    /** {@return 工具节点目标工具名} */
     public String getToolName() {
         return toolName();
     }
 
+    /** {@return TOOL/BRANCH 节点读取的 state 字段} */
     public String getInputKey() {
         return inputKey();
     }
 
+    /** {@return LLM/TOOL 节点写入结果的 state 字段} */
     public String getOutputKey() {
         return outputKey();
     }
 
+    /** {@return BRANCH 节点路由表为state 值 → 下一节点 id} */
     public Map<String, String> getBranches() {
         return branches();
     }

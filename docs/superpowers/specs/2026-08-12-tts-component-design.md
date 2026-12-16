@@ -59,3 +59,7 @@ ddd4j-ai-extension-tts/src/main/java/io/ddd4j/ai/cmpt/tts
 ## 8. 测试策略
 
 - 端口契约测试；样例文本合成冒烟（需网络）；音色枚举有效性校验。
+
+## 示例接入与验收（2026-12-16）
+
+[语音示例](../../../ddd4j-ai-samples/ddd4j-ai-sample-tts/README.md) 支持音色、语速、音量和音高。Edge 使用受限参数，网络可用性由调用者承担。macOS 可显式使用 `LocalSayTtsService`，通过标准输入把文本交给本机 say，验证进程状态、超时、输出大小与 AIFF 格式。临时文件在调用后清理。综合场景默认选择 say，使用 Edge 须显式选择并接受文本外发。输出文件只允许新建。

@@ -60,3 +60,9 @@ ddd4j-ai-extension-vectordb/src/main/java/io/ddd4j/ai/cmpt/vectordb
 ## 8. 测试策略
 
 - 端口契约测试；分块策略单测；多后端用 Testcontainers 做集成冒烟。
+
+## 示例接入与验收（2026-12-16）
+
+[向量库示例](../../../ddd4j-ai-samples/ddd4j-ai-sample-vectordb/README.md) 使用同一业务查询和租户条件，对应一个默认内存实现及十七个单独构建的外部存储配置。Maven 选择依赖，运行配置选择目标实现，二者不一致时失败。外部连接默认只检索，写入及删除测试只在一次性容器内启用。`verify_vectors.py` 校验 PGVector、Redis 的实际命中、隔离和删除。其他配置需在对应服务上独立验收。
+
+`embedding-postgresml` 是附加在 `vector-pgvector` 上的模型选择。按 `pgvector,postgresml` 激活配置后，由 PostgresMlEmbeddingModel 在数据库侧对问题向量化，由 PGVector 执行租户过滤与相似度查询。关闭自动建扩展和建表。缺少 pgml、模型或索引时返回实际错误。

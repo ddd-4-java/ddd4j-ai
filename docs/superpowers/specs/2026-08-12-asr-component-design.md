@@ -60,3 +60,7 @@ ddd4j-ai-extension-asr/src/main/java/io/ddd4j/ai/cmpt/asr
 ## 8. 测试策略
 
 - 端口契约测试；样例音频识别冒烟（需模型文件）；空/噪声输入边界测试。
+
+## 示例接入与验收（2026-12-16）
+
+[Whisper CLI 入口](../../../ddd4j-ai-samples/ddd4j-ai-sample-asr/README.md) 与原 JNA 接入并存。可执行文件和模型由调用方配置，不能由模型或请求指定。音频经本机格式转换，启用进程超时和结果长度限制。识别失败或没有有效文本时不调用智能体或语音合成。综合场景只在配置了 MCP_PORT 后读取固定教学订单。

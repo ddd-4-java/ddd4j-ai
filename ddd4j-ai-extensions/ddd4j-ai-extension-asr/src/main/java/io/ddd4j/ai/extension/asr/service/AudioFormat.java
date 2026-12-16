@@ -32,12 +32,13 @@ public final class AudioFormat {
     }
 
     /**
- * @param sampleRate 采样率（Hz）
- * @param channels 声道数
- * @param bitsPerSample 位深（8/16/24）
- * @param signed 是否为有符号 PCM
- */
-
+     * 指定裸 PCM 输入的采样格式。WAV 文件优先使用文件头中的参数。
+     *
+     * @param sampleRate 采样率（Hz）
+     * @param channels 声道数
+     * @param bitsPerSample 位深（8/16/24）
+     * @param signed 是否为有符号 PCM
+     */
     @ConstructorProperties({ "sampleRate", "channels", "bitsPerSample", "signed" })
     public AudioFormat(int sampleRate, int channels, int bitsPerSample, boolean signed) {
         this.sampleRate = sampleRate;
@@ -46,34 +47,74 @@ public final class AudioFormat {
         this.signed = signed;
     }
 
+    /**
+     * 获取每秒采样次数。
+     *
+     * @return 采样率，单位为 Hz
+     */
     public int sampleRate() {
         return sampleRate;
     }
 
+    /**
+     * 获取并行声道数量。
+     *
+     * @return 声道数
+     */
     public int channels() {
         return channels;
     }
 
+    /**
+     * 获取单个声道每次采样的位深。
+     *
+     * @return 采样位数
+     */
     public int bitsPerSample() {
         return bitsPerSample;
     }
 
+    /**
+     * 获取 PCM 采样的符号约定。
+     *
+     * @return 有符号时为 true
+     */
     public boolean signed() {
         return signed;
     }
 
+    /**
+     * 获取每秒采样次数。
+     *
+     * @return 采样率，单位为 Hz
+     */
     public int getSampleRate() {
         return sampleRate();
     }
 
+    /**
+     * 获取并行声道数量。
+     *
+     * @return 声道数
+     */
     public int getChannels() {
         return channels();
     }
 
+    /**
+     * 获取单个声道每次采样的位深。
+     *
+     * @return 采样位数
+     */
     public int getBitsPerSample() {
         return bitsPerSample();
     }
 
+    /**
+     * 获取 PCM 采样的符号约定。
+     *
+     * @return 有符号时为 true
+     */
     public boolean getSigned() {
         return signed();
     }

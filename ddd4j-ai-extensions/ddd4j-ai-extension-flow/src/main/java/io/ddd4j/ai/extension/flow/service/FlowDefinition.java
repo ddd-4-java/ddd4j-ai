@@ -54,6 +54,10 @@ public final class FlowDefinition {
      */
     public static final class Builder {
 
+        /** 创建尚未添加节点的工作流构建器。 */
+        public Builder() {
+        }
+
         private final java.util.ArrayList<FlowNodeSpec> nodes = new java.util.ArrayList<>();
 
         private final java.util.ArrayList<FlowEdge> edges = new java.util.ArrayList<>();
@@ -103,26 +107,32 @@ public final class FlowDefinition {
         }
     }
 
+    /** {@return 工作流名称（诊断标识）} */
     public String name() {
         return name;
     }
 
+    /** {@return 节点定义} */
     public List<FlowNodeSpec> nodes() {
         return nodes;
     }
 
+    /** {@return 有向边（from → to，from 为 {@code "START"} 表示入口）} */
     public List<FlowEdge> edges() {
         return edges;
     }
 
+    /** {@return 工作流名称（诊断标识）} */
     public String getName() {
         return name();
     }
 
+    /** {@return 节点定义} */
     public List<FlowNodeSpec> getNodes() {
         return nodes();
     }
 
+    /** {@return 有向边（from → to，from 为 {@code "START"} 表示入口）} */
     public List<FlowEdge> getEdges() {
         return edges();
     }

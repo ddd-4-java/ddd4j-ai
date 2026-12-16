@@ -93,7 +93,9 @@ public class TtsAutoConfiguration {
     @ConditionalOnMissingBean(name = "edgeTtsService")
     @ConditionalOnProperty(name = "ddd4j.ai.tts.edge.enabled", havingValue = "true", matchIfMissing = true)
     public TtsService edgeTtsService(TtsProperties properties) {
-        return new EdgeTtsService(properties.getEdge().getDefaultVoice());
+        TtsProperties.Edge edge = properties.getEdge();
+        return new EdgeTtsService(edge.getDefaultVoice(), edge.getRatePercent(), edge.getVolumePercent(),
+                edge.getPitchHz());
     }
 
     /**

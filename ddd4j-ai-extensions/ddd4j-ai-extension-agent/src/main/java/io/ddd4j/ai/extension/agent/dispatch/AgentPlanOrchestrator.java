@@ -1,12 +1,11 @@
 package io.ddd4j.ai.extension.agent.dispatch;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import io.agentscope.core.message.Msg;
+import io.agentscope.core.agent.RuntimeContext;
 import io.agentscope.core.message.UserMessage;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.ddd4j.ai.extension.agent.agent.AgentExecutionException;
@@ -156,7 +155,8 @@ public class AgentPlanOrchestrator {
                 })
                 // repository.findByPlanId 是阻塞 I/O，卸载到可阻塞调度器
                 .subscribeOn(Schedulers.boundedElastic())
-                .flatMap(prompt -> harnessAgent.call(new UserMessage(prompt)))
+                .flatMap(prompt -> harnessAgent.call(new UserMessage(prompt),
+                        RuntimeContext.builder().sessionId("merge-" + planId).build()))
                 .map(merged -> merged == null ? "" : merged.getTextContent());
     }
 
@@ -173,7 +173,8 @@ public class AgentPlanOrchestrator {
     }
 
     private Mono<AgentDispatchTask> executeTask(AgentDispatchTask task) {
-        return harnessAgent.call(new UserMessage(task.instruction()))
+        return harnessAgent.call(new UserMessage(task.instruction()),
+                        RuntimeContext.builder().sessionId("task-" + task.id()).build())
                 .map(response -> task.withStatus(AgentDispatchTask.DONE,
                         response == null ? "" : response.getTextContent()))
                 .onErrorResume(e -> {

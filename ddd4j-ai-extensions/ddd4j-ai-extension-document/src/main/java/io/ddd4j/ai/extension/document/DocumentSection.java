@@ -52,50 +52,62 @@ public final class DocumentSection {
         this.images = images;
     }
 
+    /** {@return 章节标题} */
     public String title() {
         return title;
     }
 
+    /** {@return 层级深度（1 起）} */
     public int level() {
         return level;
     }
 
+    /** {@return 章节正文（Markdown 文本）} */
     public String content() {
         return content;
     }
 
+    /** {@return 子章节} */
     public List<DocumentSection> children() {
         return children;
     }
 
+    /** {@return 章节内表格} */
     public List<DocumentTable> tables() {
         return tables;
     }
 
+    /** {@return 章节内图片} */
     public List<DocumentImage> images() {
         return images;
     }
 
+    /** {@return 章节标题} */
     public String getTitle() {
         return title();
     }
 
+    /** {@return 层级深度（1 起）} */
     public int getLevel() {
         return level();
     }
 
+    /** {@return 章节正文（Markdown 文本）} */
     public String getContent() {
         return content();
     }
 
+    /** {@return 子章节} */
     public List<DocumentSection> getChildren() {
         return children();
     }
 
+    /** {@return 章节内表格} */
     public List<DocumentTable> getTables() {
         return tables();
     }
 
+    /** {@return 章节内图片} */
     public List<DocumentImage> getImages() {
         return images();
     }

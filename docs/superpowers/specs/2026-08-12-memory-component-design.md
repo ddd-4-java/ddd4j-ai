@@ -60,3 +60,7 @@ ddd4j-ai-extension-memory/src/main/java/io/ddd4j/ai/cmpt/memory
 ## 8. 测试策略
 
 - 端口契约测试覆盖 add/get/clear；窗口截断与摘要触发逻辑单测；多后端用 Testcontainers。
+
+## 示例接入与验收（2026-12-16）
+
+[磁盘会话](../../../ddd4j-ai-samples/ddd4j-ai-sample-memory/README.md) 显式选择 H2 文件目录，用相同 ID 验证重启后消息仍可读取，另一 ID 不可见。默认示例仍只用内存。模型上下文、AgentScope 会话、Paw 长期偏好与任务历史使用各自的生命周期。

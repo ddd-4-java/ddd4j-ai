@@ -118,6 +118,11 @@ public class TtsProperties {
     @Getter
     @Setter
     public static class Edge {
+
+        /** 使用默认Edge 语音参数，允许 Spring 按配置覆盖。 */
+        public Edge() {
+        }
+
         /**
          * 是否启用 Edge 后端（默认 true）。
          */
@@ -126,6 +131,15 @@ public class TtsProperties {
          * 默认音色 shortName（Edge TTS 音色，如 zh-CN-XiaoxiaoNeural）。
          */
         private String defaultVoice = "zh-CN-XiaoxiaoNeural";
+
+        /** 语速相对默认值的百分比增量，范围 -99 到 100。 */
+        private int ratePercent;
+
+        /** 音量相对默认值的百分比增量，范围 -100 到 100。 */
+        private int volumePercent;
+
+        /** 音高相对默认值的赫兹增量，范围 -100 到 100。 */
+        private int pitchHz;
     }
 
     /**
@@ -134,6 +148,11 @@ public class TtsProperties {
     @Getter
     @Setter
     public static class DashScope {
+
+        /** 使用默认DashScope 实时语音参数，允许 Spring 按配置覆盖。 */
+        public DashScope() {
+        }
+
         /**
          * 是否启用 DashScope 后端（默认 true；无 api-key 时实际不会为不启用 Bean）。
          */
@@ -162,6 +181,11 @@ public class TtsProperties {
     @Getter
     @Setter
     public static class Chunker {
+
+        /** 使用默认分句参数，允许 Spring 按配置覆盖。 */
+        public Chunker() {
+        }
+
         /**
          * 最大 chunk 字符数（达到此长度强制切分，默认 24 与 agentscope-cpp 对齐）。
          */
@@ -178,6 +202,11 @@ public class TtsProperties {
     @Getter
     @Setter
     public static class Metrics {
+
+        /** 使用默认指标参数，允许 Spring 按配置覆盖。 */
+        public Metrics() {
+        }
+
         /**
          * 是否启用 TTFA 采样与 Logger 输出。
          */

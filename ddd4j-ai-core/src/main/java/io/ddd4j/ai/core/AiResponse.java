@@ -8,8 +8,6 @@ import java.util.Objects;
 /**
  * 不可变的 AI 调用响应：承载模型或组件输出与响应元数据。
  *
- * @param output   模型或组件输出内容
- * @param metadata 响应元数据
  * @author ddd4j
  */
 
@@ -46,18 +44,22 @@ public final class AiResponse {
         return new AiResponse(output, Map.of());
     }
 
+    /** {@return 模型或组件输出，不允许为 {@code null}} */
     public String output() {
         return output;
     }
 
+    /** {@return 响应元数据，{@code null} 时以空 Map 替代并复制为不可变副本} */
     public Map<String, Object> metadata() {
         return metadata;
     }
 
+    /** {@return 模型或组件输出，不允许为 {@code null}} */
     public String getOutput() {
         return output();
     }
 
+    /** {@return 响应元数据，{@code null} 时以空 Map 替代并复制为不可变副本} */
     public Map<String, Object> getMetadata() {
         return metadata();
     }

@@ -8,8 +8,6 @@ import java.util.Objects;
 /**
  * 不可变的 AI 调用请求：承载用户输入与调用方元数据。
  *
- * @param input    用户输入或规范化后的提示词
- * @param metadata 调用方自定义元数据
  * @author ddd4j
  */
 
@@ -46,18 +44,22 @@ public final class AiRequest {
         return new AiRequest(input, Map.of());
     }
 
+    /** {@return 用户输入，不允许为 {@code null}} */
     public String input() {
         return input;
     }
 
+    /** {@return 调用方元数据，{@code null} 时以空 Map 替代并复制为不可变副本} */
     public Map<String, Object> metadata() {
         return metadata;
     }
 
+    /** {@return 用户输入，不允许为 {@code null}} */
     public String getInput() {
         return input();
     }
 
+    /** {@return 调用方元数据，{@code null} 时以空 Map 替代并复制为不可变副本} */
     public Map<String, Object> getMetadata() {
         return metadata();
     }

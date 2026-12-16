@@ -60,3 +60,7 @@ ddd4j-ai-extension-flow/src/main/java/io/ddd4j/ai/cmpt/flow
 ## 8. 测试策略
 
 - 流程定义解析测试；分支/循环节点执行测试；端到端示例流程冒烟。
+
+## 示例接入与验收（2026-12-16）
+
+[日报组合](../../../ddd4j-ai-samples/ddd4j-ai-sample-integrated/README.md) 由 DocumentReader 读取资料，LLM 节点抽取事实，AGENT 节点对照原文复核。输出缺失时失败。`DAILY_AT` 在当前进程等待下一个本地时刻并执行一次。需要重启恢复与重复调度时使用 Paw 的任务管理。

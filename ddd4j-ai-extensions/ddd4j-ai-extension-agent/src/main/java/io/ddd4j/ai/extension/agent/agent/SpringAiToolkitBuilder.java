@@ -1,7 +1,6 @@
 package io.ddd4j.ai.extension.agent.agent;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,13 +12,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.tool.ToolCallback;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 /**
  * ddd4j-ai-extension-chat 暴露的 Spring AI {@link ToolCallback} 到 Agentscope
  * {@link AgentTool} 的适配器。
  * <p>
- * 调用映射：{@code ToolCallback.call(inputJson)} → JSON 解析为 Map → Agentscope
- * {@link ToolCallParam#getInput()}；结果字符串 → {@link ToolResultBlock#text(String)}；
+ * 将 {@link ToolCallParam#getInput()} 编码为 JSON 并调用 {@code ToolCallback.call(inputJson)}，
+ * 将返回的字符串转换为 {@link ToolResultBlock#text(String)}，
  * 异常 → {@link ToolResultBlock#error(String)}。
  *
  * @author ddd4j
@@ -33,7 +33,7 @@ public final class SpringAiToolkitBuilder {
 
     /**
      * 把 Spring AI 工具回调注册到 Agentscope Toolkit 工厂方法。
-     * 单个工具注册失败时记录 WARN 跳过，不中断整个 Toolkit 装配。
+     * 重名工具拒绝装配，其他单个工具注册失败时记录 WARN 并跳过。
      *
      * @param callbacks Spring AI 工具回调列表，为 {@code null} 或空时直接返回
      * @param toolkit   目标 Toolkit，不允许为 {@code null}
@@ -45,6 +45,10 @@ public final class SpringAiToolkitBuilder {
         }
         Objects.requireNonNull(toolkit, "toolkit");
         for (ToolCallback callback : callbacks) {
+            if (Objects.nonNull(callback.getToolDefinition())
+                    && toolkit.getToolNames().contains(callback.getToolDefinition().name())) {
+                throw new IllegalStateException("Duplicate agent tool: " + callback.getToolDefinition().name());
+            }
             try {
                 if (callback.getToolDefinition() == null) {
                     log.warn("register tool failed, skip: callback has no tool definition");
@@ -99,6 +103,7 @@ public final class SpringAiToolkitBuilder {
         public Mono<ToolResultBlock> callAsync(ToolCallParam param) {
             if (param == null || param.getInput() == null || param.getInput().isEmpty()) {
                 return Mono.fromCallable(() -> ToolResultBlock.text(callWithArgs("{}")))
+                        .subscribeOn(Schedulers.boundedElastic())
                         .onErrorResume(e -> Mono.just(ToolResultBlock.error(
                                 "tool execution failed: " + e.getMessage())));
             }
@@ -109,7 +114,7 @@ public final class SpringAiToolkitBuilder {
             } catch (Exception e) {
                 return Mono.just(ToolResultBlock.error("input serialize failed: " + e.getMessage()));
             }
-            return Mono.fromCallable(() -> callWithArgs(inputJson))
+            return Mono.fromCallable(() -> callWithArgs(inputJson)).subscribeOn(Schedulers.boundedElastic())
                     .map(ToolResultBlock::text)
                     .onErrorResume(e -> Mono.just(ToolResultBlock.error(
                             "tool execution failed: " + e.getMessage())));

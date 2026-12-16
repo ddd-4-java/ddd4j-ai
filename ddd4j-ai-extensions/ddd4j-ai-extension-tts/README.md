@@ -4,8 +4,7 @@
 
 ## 设计哲学
 
-本扩展的设计哲学借鉴自 [agentscope-cpp 的 TTS 技术决策](../workspace-tinyclaw-ai/agentscope-cpp/docs/superpowers/plans/2026-09-10-tts-tech-decision.md)
-，核心要点：
+本扩展参考 agentscope-cpp 的 `2026-09-10-tts-tech-decision.md`，本仓库的实现与验收说明见 [TTS 组件设计](../../docs/superpowers/specs/2026-08-12-tts-component-design.md)。
 
 1. **TTFA（Time-to-First-Audio）优先于总合成时长** — 对话式 AI 的"听感延迟"由首块决定，而不是"全部说完的时间"。
 2. **流式文本输入 → 流式音频输出** — 不等 LLM 生成完整回答，按文本增量分批送 TTS。
@@ -63,6 +62,9 @@ ddd4j:
       edge:
         enabled: true
         default-voice: zh-CN-XiaoxiaoNeural
+        rate-percent: 0           # 语速增量，整数 -99 到 100
+        volume-percent: 0         # 音量增量，整数 -100 到 100
+        pitch-hz: 0               # 音高增量，整数 -100 到 100
       dashscope:
         enabled: true
         api-key: ${DASHSCOPE_API_KEY}    # 阿里云百炼控制台申请
@@ -74,6 +76,12 @@ ddd4j:
       metrics:
         enabled: true             # TTFA 自维护采样
 ```
+
+Edge 可按请求指定音色 shortName，未提供时使用默认音色。三个语音增量仅作用于 Edge。自动装配时超出范围会拒绝启动。见[音色、合成与文件输出示例](../../ddd4j-ai-samples/ddd4j-ai-sample-tts/README.md)。
+
+### macOS 本地合成
+
+在使用系统语音的应用中显式构造 `new LocalSayTtsService()`，调用 `synthesize(text, voice)` 获取标准 AIFF 字节，音色名留空时使用系统默认。文本经标准输入传入固定的 `/usr/bin/say`。该服务不参与自动装配和后端回退，默认 Edge 路径保持不变。调用方需要使用 `.aiff` 文件或匹配的音频类型。
 
 ### 3. 业务方使用
 

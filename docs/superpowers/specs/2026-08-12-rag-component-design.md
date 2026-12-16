@@ -62,3 +62,9 @@ ddd4j-ai-extension-rag/src/main/java/io/ddd4j/ai/cmpt/rag
 ## 8. 测试策略
 
 - 端到端 RAG 集成测试（mock 三组件）；prompt 拼装单测；rerank 扩展点可替换性测试。
+
+## 示例接入与验收（2026-12-16）
+
+`GroundedRagService` 扩展既有 `RagService`，`RagPipeline` 同时实现两种使用方式。`queryWithSources` 显式接收 `RagQuestion`，在查询前构造 tenantId、knowledgeId、category 的交集，再核对实际返回的元数据和分数。只采纳原始候选的重排或子集，拒绝替换正文。阈值大于零时缺失分数的结果无效。过滤为空时不请求对话模型。
+
+`RagAnswer` 只从允许的片段构造来源。来源中的文件、页码、章节、文本、分数取自检索结果。`supported` 要求逐字命中原文完整一行，不能代替语义相关性或业务事实判定。现有 `query` 与流式入口没有新增强制过滤参数。需要隔离时由服务端从身份派生范围。[示例](../../../ddd4j-ai-samples/ddd4j-ai-sample-rag/README.md) 用固定问题比较 Hit@2 和重排前后 Top1。

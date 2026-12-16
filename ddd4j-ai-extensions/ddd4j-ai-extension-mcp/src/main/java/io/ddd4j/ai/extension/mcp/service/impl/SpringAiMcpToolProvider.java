@@ -2,64 +2,184 @@ package io.ddd4j.ai.extension.mcp.service.impl;
 
 import io.ddd4j.ai.extension.mcp.service.McpToolProvider;
 import io.ddd4j.ai.extension.mcp.service.ToolDefinition;
+import io.modelcontextprotocol.client.McpAsyncClient;
+import io.modelcontextprotocol.client.McpSyncClient;
+import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.spec.McpSchema;
+import org.springframework.ai.mcp.DefaultMcpToolNamePrefixGenerator;
+import org.springframework.ai.mcp.McpConnectionInfo;
+import org.springframework.ai.mcp.McpToolFilter;
+import org.springframework.ai.mcp.McpToolNamePrefixGenerator;
+import org.springframework.ai.mcp.modern.client.AsyncModernMcpConnection;
+import org.springframework.ai.mcp.modern.client.McpModernConnectionInfo;
+import org.springframework.ai.mcp.modern.client.McpModernToolFilter;
+import org.springframework.ai.mcp.modern.client.McpModernToolNamePrefixGenerator;
+import org.springframework.ai.mcp.modern.client.SyncModernMcpConnection;
+import org.springframework.ai.tool.definition.DefaultToolDefinition;
+import org.springframework.ai.tool.execution.ToolExecutionException;
+import org.springframework.ai.util.JsonHelper;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.util.StringUtils;
+import reactor.core.publisher.Mono;
 
-import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Objects;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
- * Spring AI MCP 工具提供实现：委托 Spring AI 的 MCP 同步/异步客户端，
- * 通过 {@code McpToolUtils} 枚举可用工具并执行调用。
- *
- * <p>本类不强依赖任一具体传输（stdio/SSE/Streamable-HTTP），而是从 Spring 容器
- * 解析已注册的 {@code McpSyncClient}（同步）与 {@code McpAsyncClient}（异步）bean。
+ * 直接复用 MCP SDK 返回的参数结构，避免 Spring AI 回调构建时加载与 AgentScope
+ * 不兼容的 victools 5。客户端生命周期和请求作用域由 Spring AI 管理。
  *
  * @author ddd4j
  */
 public class SpringAiMcpToolProvider implements McpToolProvider {
 
-    private final List<Object> clients;
+    private final List<?> clients;
+    private final McpToolFilter filter;
+    private final McpToolNamePrefixGenerator names;
+    private final McpModernToolFilter modernFilter;
+    private final McpModernToolNamePrefixGenerator modernNames;
+    private final JsonHelper json = new JsonHelper();
 
     /**
-     * 创建实现：解析容器内全部 MCP 客户端，无客户端时使用空列表。
+     * 使用默认工具过滤与命名规则。
      *
-     * @param mcpClientsProvider MCP 客户端列表提供器，不允许 {@code null}
+     * @param mcpClientsProvider 现有调用方提供的 SDK 客户端列表
      */
     public SpringAiMcpToolProvider(ObjectProvider<List<Object>> mcpClientsProvider) {
-        List<Object> resolved = mcpClientsProvider.getIfAvailable(Collections::emptyList);
-        this.clients = resolved != null ? resolved : Collections.emptyList();
+        this(mcpClientsProvider.getIfAvailable(List::of), (info, tool) -> true, new DefaultMcpToolNamePrefixGenerator(),
+                McpModernToolFilter.acceptAll(), McpModernToolNamePrefixGenerator.connectionPrefix());
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<ToolDefinition> safeListTools(Object client) {
-        try {
-            // 反射调用避免编译期强依赖 Spring AI MCP 工具类的内部 API
-            Object tools = client.getClass().getMethod("listTools").invoke(client);
-            if (tools instanceof List<?> list) {
-                return (List<ToolDefinition>) list;
-            }
-        } catch (Exception ignored) {
-            // 客户端无 listTools 或签名不同，回退到空列表
-        }
-        return Collections.emptyList();
+    /**
+     * 使用 Starter 的客户端、连接、工具过滤与命名策略。
+     *
+     * @param clients Legacy 客户端与 Modern 连接
+     * @param filter Legacy 工具可见范围
+     * @param names Legacy 工具名称映射
+     * @param modernFilter Modern 工具可见范围
+     * @param modernNames Modern 工具名称映射
+     */
+    public SpringAiMcpToolProvider(List<?> clients, McpToolFilter filter, McpToolNamePrefixGenerator names,
+                                   McpModernToolFilter modernFilter, McpModernToolNamePrefixGenerator modernNames) {
+        this.clients = clients.stream().distinct().toList();
+        this.filter = filter;
+        this.names = names;
+        this.modernFilter = modernFilter;
+        this.modernNames = modernNames;
     }
 
     @Override
     public List<ToolDefinition> availableTools() {
-        // 工具清单由 Spring AI MCP 自动配置在 refresh 时注册到 McpToolUtils；这里仅占位返回空列表。
-        // 真实工具通过 Spring AI 原生 McpSyncClient/McpAsyncClient API 调用，避免双层抽象带来的同步复杂度。
-        return clients.stream()
-                .filter(c -> c != null)
-                .flatMap(c -> safeListTools(c).stream())
-                .collect(Collectors.toList());
+        return catalog().values().stream().map(tool -> tool.definition).toList();
     }
 
     @Override
     public Object invokeTool(String name, Map<String, Object> arguments) {
-        throw new UnsupportedOperationException(
-                "MCP tool invocation is delegated to Spring AI McpToolUtils.callTool; " +
-                        "use McpSyncClient/McpAsyncClient API directly to avoid double abstraction. name=" + name);
+        ResolvedTool tool = catalog().get(name);
+        if (Objects.isNull(tool)) {
+            throw new IllegalArgumentException("未知 MCP 工具 " + name);
+        }
+        return tool.call.apply(Objects.requireNonNullElse(arguments, Map.of()));
+    }
+
+    // Modern 连接按调用者解析，不能在单例中缓存客户端、身份或工具目录。
+    private Map<String, ResolvedTool> catalog() {
+        Map<String, ResolvedTool> tools = new LinkedHashMap<>();
+        for (Object client : clients) {
+            if (client instanceof McpSyncClient sync) {
+                McpSchema.ListToolsResult result = sync.listTools();
+                addLegacy(tools, new McpConnectionInfo(sync.getClientCapabilities(), sync.getClientInfo(),
+                        sync.getCurrentInitializationResult()), result, sync::callTool);
+            } else if (client instanceof McpAsyncClient async) {
+                McpSchema.ListToolsResult result = await(async.listTools());
+                addLegacy(tools, new McpConnectionInfo(async.getClientCapabilities(), async.getClientInfo(),
+                        async.getCurrentInitializationResult()), result, request -> await(async.callTool(request)));
+            } else if (client instanceof SyncModernMcpConnection connection) {
+                io.modelcontextprotocol.modern.client.McpSyncClient sync = connection.client();
+                addModern(tools, connection.info(), sync.listTools().list().tools(),
+                        (tool, args) -> sync.tool(tool).arguments(args).call());
+            } else if (client instanceof AsyncModernMcpConnection connection) {
+                io.modelcontextprotocol.modern.client.McpAsyncClient async = connection.client();
+                McpTransportContext caller = connection.transportContext();
+                addModern(tools, connection.info(), await(async.listTools().list()
+                                .contextWrite(context -> context.put(McpTransportContext.KEY, caller))).tools(),
+                        (tool, args) -> await(async.tool(tool).arguments(args).call()
+                                .contextWrite(context -> context.put(McpTransportContext.KEY, caller))));
+            }
+        }
+        return tools;
+    }
+
+    private void addLegacy(Map<String, ResolvedTool> tools, McpConnectionInfo info, McpSchema.ListToolsResult result,
+                           Function<McpSchema.CallToolRequest, McpSchema.CallToolResult> call) {
+        for (McpSchema.Tool tool : result.tools()) {
+            if (filter.test(info, tool)) {
+                String name = names.prefixedToolName(info, tool);
+                ToolDefinition definition = definition(name, tool.description(), tool.inputSchema());
+                register(tools, definition, arguments -> {
+                    McpSchema.CallToolResult reply = call.apply(McpSchema.CallToolRequest.builder(tool.name())
+                            .arguments(arguments).build());
+                    return response(definition, reply.isError(), reply.content(), reply.structuredContent());
+                });
+            }
+        }
+    }
+
+    private void addModern(Map<String, ResolvedTool> tools, McpModernConnectionInfo info, List<Tool> listed,
+                           BiFunction<Tool, Map<String, Object>, CallToolResult> call) {
+        for (Tool tool : listed) {
+            if (modernFilter.test(info, tool)) {
+                String name = modernNames.prefixedToolName(info, tool);
+                ToolDefinition definition = definition(name, tool.description(), tool.inputSchema());
+                register(tools, definition, arguments -> {
+                    CallToolResult reply = call.apply(tool, arguments);
+                    return response(definition, reply.isError(), reply.content(), reply.structuredContent());
+                });
+            }
+        }
+    }
+
+    private ToolDefinition definition(String name, String description, Map<String, Object> schema) {
+        // 业务可能留存定义，执行时须以当前调用者重新检查可见性，不捕获发现时的客户端。
+        return new ToolDefinition(name, StringUtils.hasText(description) ? description : name, schema,
+                arguments -> invokeTool(name, arguments));
+    }
+
+    private static void register(Map<String, ResolvedTool> tools, ToolDefinition definition,
+                                 Function<Map<String, Object>, Object> call) {
+        if (Objects.nonNull(tools.putIfAbsent(definition.name(), new ResolvedTool(definition, call)))) {
+            throw new IllegalStateException("MCP 工具名称冲突 " + definition.name());
+        }
+    }
+
+    private static <T> T await(Mono<T> result) {
+        return result.blockOptional().orElseThrow(() -> new IllegalStateException("MCP 客户端未返回结果"));
+    }
+
+    private String response(ToolDefinition tool, Boolean error, List<?> content, Object structured) {
+        if (Boolean.TRUE.equals(error)) {
+            DefaultToolDefinition definition = new DefaultToolDefinition(tool.name(), tool.description(),
+                    json.toJson(tool.parameters()));
+            throw new ToolExecutionException(definition, new IllegalStateException("MCP 工具执行失败 " + tool.name()));
+        }
+        return json.toJson(Objects.isNull(structured) ? content
+                : Map.of("content", content, "structuredContent", structured));
+    }
+
+    private static final class ResolvedTool {
+
+        private final ToolDefinition definition;
+        private final Function<Map<String, Object>, Object> call;
+
+        private ResolvedTool(ToolDefinition definition, Function<Map<String, Object>, Object> call) {
+            this.definition = definition;
+            this.call = call;
+        }
     }
 }

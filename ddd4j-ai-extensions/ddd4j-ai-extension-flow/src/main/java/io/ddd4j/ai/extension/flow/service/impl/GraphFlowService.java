@@ -127,7 +127,7 @@ public class GraphFlowService implements FlowService {
 
     private AsyncNodeAction llmAction(FlowNodeSpec spec) {
         return state -> CompletableFuture.completedFuture(
-                Map.of(spec.outputKey(), chatService.chat(buildPrompt(spec, state), null)));
+                Map.of(spec.outputKey(), chatService.chat(buildPrompt(spec, state))));
     }
 
     private AsyncNodeAction toolAction(FlowNodeSpec spec) {

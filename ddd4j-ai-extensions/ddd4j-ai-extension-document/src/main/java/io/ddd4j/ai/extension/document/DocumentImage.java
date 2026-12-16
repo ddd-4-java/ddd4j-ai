@@ -19,28 +19,32 @@ public final class DocumentImage {
     private final String src;
 
     /**
- * @param alt 替代文本
- * @param src 图片地址
- */
-
+     * 保存图片的替代文本与内容地址。
+     * @param alt 替代文本
+     * @param src 图片地址
+     */
     @ConstructorProperties({ "alt", "src" })
     public DocumentImage(String alt, String src) {
         this.alt = alt;
         this.src = src;
     }
 
+    /** {@return 替代文本} */
     public String alt() {
         return alt;
     }
 
+    /** {@return 图片地址} */
     public String src() {
         return src;
     }
 
+    /** {@return 替代文本} */
     public String getAlt() {
         return alt();
     }
 
+    /** {@return 图片地址} */
     public String getSrc() {
         return src();
     }

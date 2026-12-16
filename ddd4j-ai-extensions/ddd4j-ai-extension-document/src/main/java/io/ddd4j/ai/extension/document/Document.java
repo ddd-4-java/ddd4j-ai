@@ -59,66 +59,82 @@ public final class Document {
         this.metadata = metadata;
     }
 
+    /** {@return 文档标题（converter 提取或文件名兜底）} */
     public String title() {
         return title;
     }
 
+    /** {@return 内容媒体类型} */
     public String mime() {
         return mime;
     }
 
+    /** {@return 文档转换来源} */
     public SourceType source() {
         return source;
     }
 
+    /** {@return 结构化章节树} */
     public java.util.List<DocumentSection> sections() {
         return sections;
     }
 
+    /** {@return 文档级表格} */
     public java.util.List<DocumentTable> tables() {
         return tables;
     }
 
+    /** {@return 文档包含的图片} */
     public java.util.List<DocumentImage> images() {
         return images;
     }
 
+    /** {@return 完整 Markdown 文本（智能体主消费形态）} */
     public String fullMarkdown() {
         return fullMarkdown;
     }
 
+    /** {@return 附加元数据（页数、标题等）} */
     public java.util.Map<String, Object> metadata() {
         return metadata;
     }
 
+    /** {@return 文档标题（converter 提取或文件名兜底）} */
     public String getTitle() {
         return title();
     }
 
+    /** {@return 内容媒体类型} */
     public String getMime() {
         return mime();
     }
 
+    /** {@return 文档转换来源} */
     public SourceType getSource() {
         return source();
     }
 
+    /** {@return 结构化章节树} */
     public java.util.List<DocumentSection> getSections() {
         return sections();
     }
 
+    /** {@return 文档级表格} */
     public java.util.List<DocumentTable> getTables() {
         return tables();
     }
 
+    /** {@return 文档包含的图片} */
     public java.util.List<DocumentImage> getImages() {
         return images();
     }
 
+    /** {@return 完整 Markdown 文本（智能体主消费形态）} */
     public String getFullMarkdown() {
         return fullMarkdown();
     }
 
+    /** {@return 附加元数据（页数、标题等）} */
     public java.util.Map<String, Object> getMetadata() {
         return metadata();
     }

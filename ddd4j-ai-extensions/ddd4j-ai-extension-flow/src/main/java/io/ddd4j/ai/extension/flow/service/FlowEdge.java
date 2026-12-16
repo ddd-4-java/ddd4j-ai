@@ -34,18 +34,22 @@ public final class FlowEdge {
         this.to = to;
     }
 
+    /** {@return 起始节点 id（或 START）} */
     public String from() {
         return from;
     }
 
+    /** {@return 目标节点 id（或 END）} */
     public String to() {
         return to;
     }
 
+    /** {@return 起始节点 id（或 START）} */
     public String getFrom() {
         return from();
     }
 
+    /** {@return 目标节点 id（或 END）} */
     public String getTo() {
         return to();
     }

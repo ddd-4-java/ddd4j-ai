@@ -1,23 +1,36 @@
 package io.ddd4j.ai.extension.flow.service.impl;
 
+import java.util.List;
+import java.util.Map;
+
 import com.alibaba.cloud.ai.graph.CompiledGraph;
+import com.alibaba.cloud.ai.graph.NodeOutput;
+import io.agentscope.core.agent.RuntimeContext;
+import io.agentscope.core.message.Msg;
+import io.agentscope.harness.agent.HarnessAgent;
+import io.ddd4j.ai.extension.agent.agent.AgentScopeAgentAdapter;
+import io.ddd4j.ai.extension.agent.service.AgentService;
 import io.ddd4j.ai.extension.chat.service.ChatService;
+import io.ddd4j.ai.extension.chat.service.impl.ChatClientAdapter;
 import io.ddd4j.ai.extension.flow.service.FlowDefinition;
 import io.ddd4j.ai.extension.flow.service.FlowEdge;
 import io.ddd4j.ai.extension.flow.service.FlowNodeSpec;
 import io.ddd4j.ai.extension.flow.service.FlowNodeType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.definition.ToolDefinition;
 
-import java.util.List;
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -55,8 +68,28 @@ class GraphFlowServiceTest {
     }
 
     @Test
+    void llmNodeRunsWithDefaultChatAdapterWithoutMemory() throws Exception {
+        ChatModel model = prompt -> {
+            String output = "回答 " + prompt.getUserMessage().getText();
+            return new ChatResponse(List.of(new Generation(new AssistantMessage(output))));
+        };
+        ChatService adapter = new ChatClientAdapter(ChatClient.create(model), null, null);
+        GraphFlowService service = new GraphFlowService(adapter, List.of());
+        FlowDefinition flow = FlowDefinition.builder()
+                .name("single-turn")
+                .node(llm("ask", "介绍 {topic}", "answer"))
+                .edge(new FlowEdge("START", "ask"))
+                .edge(new FlowEdge("ask", "END"))
+                .build();
+
+        Map<String, Object> state = service.run(service.compile(flow), Map.of("topic", "DDD"));
+
+        assertThat(state).containsEntry("answer", "回答 介绍 DDD");
+    }
+
+    @Test
     void llmChain_writesEachNodeOutputToState() throws Exception {
-        when(chatService.chat(anyString(), isNull())).thenReturn("first", "second");
+        when(chatService.chat(anyString())).thenReturn("first", "second");
         FlowDefinition definition = FlowDefinition.builder()
                 .name("chain")
                 .node(llm("a", "do A", "a_out"))
@@ -75,7 +108,7 @@ class GraphFlowServiceTest {
 
     @Test
     void llmNode_promptPlaceholdersReplacedByState() throws Exception {
-        when(chatService.chat(anyString(), isNull())).thenReturn("generated");
+        when(chatService.chat(anyString())).thenReturn("generated");
         FlowDefinition definition = FlowDefinition.builder()
                 .name("placeholder")
                 .node(llm("a", "写关于 {topic} 的文章", "a_out"))
@@ -86,12 +119,12 @@ class GraphFlowServiceTest {
 
         service.run(service.compile(definition), Map.of("topic", "DDD"));
 
-        verify(chatService).chat("写关于 DDD 的文章", null);
+        verify(chatService).chat("写关于 DDD 的文章");
     }
 
     @Test
     void toolNode_executesToolCallbackWithStateValue() throws Exception {
-        when(chatService.chat(anyString(), isNull())).thenReturn("hello");
+        when(chatService.chat(anyString())).thenReturn("hello");
         FlowDefinition definition = FlowDefinition.builder()
                 .name("tool")
                 .node(llm("a", "produce text", "text"))
@@ -116,7 +149,7 @@ class GraphFlowServiceTest {
 
     @Test
     void branchNode_routesByStateValue() throws Exception {
-        when(chatService.chat(anyString(), isNull())).thenReturn("probe", "on x", "on y");
+        when(chatService.chat(anyString())).thenReturn("probe", "on x", "on y");
         FlowDefinition definition = FlowDefinition.builder()
                 .name("branch")
                 .node(llm("a", "probe", "a_out"))
@@ -138,7 +171,7 @@ class GraphFlowServiceTest {
         Map<String, Object> state = service.run(service.compile(definition), Map.of("route", "x"));
 
         assertThat(state).containsEntry("x_out", "on x").doesNotContainKey("y_out");
-        verify(chatService, never()).chat("exec y", null);
+        verify(chatService, never()).chat("exec y");
     }
 
     @Test
@@ -173,7 +206,7 @@ class GraphFlowServiceTest {
 
     @Test
     void branchNode_unknownValueFails() throws Exception {
-        when(chatService.chat(anyString(), isNull())).thenReturn("probe");
+        when(chatService.chat(anyString())).thenReturn("probe");
         FlowDefinition definition = FlowDefinition.builder()
                 .name("branch-miss")
                 .node(llm("a", "probe", "a_out"))
@@ -209,17 +242,15 @@ class GraphFlowServiceTest {
      */
     @Test
     void agentNode_withBlockingAgentService_subscribedOnNonBlockingThread_succeeds() throws Exception {
-        io.agentscope.harness.agent.HarnessAgent harness =
-                mock(io.agentscope.harness.agent.HarnessAgent.class);
-        when(harness.call(org.mockito.ArgumentMatchers.any(io.agentscope.core.message.Msg.class)))
+        HarnessAgent harness = mock(HarnessAgent.class);
+        when(harness.call(any(Msg.class), any(RuntimeContext.class)))
                 .thenReturn(reactor.core.publisher.Mono
                         .<io.agentscope.core.message.Msg>just(
                                 new io.agentscope.core.message.AssistantMessage("flow answer"))
                         .delayElement(java.time.Duration.ofMillis(200)));
 
-        // 真实 adapter：其 execute() 内部 .block()，正是本项要治理的对象
-        io.ddd4j.ai.extension.agent.service.AgentService blockingAgent =
-                new io.ddd4j.ai.extension.agent.agent.AgentScopeAgentAdapter(harness);
+        // 真实适配器与延迟完成的模型，验证订阅线程与上下文传递。
+        AgentService blockingAgent = new AgentScopeAgentAdapter(harness);
 
         GraphFlowService service = new GraphFlowService(chatService, List.of(), blockingAgent);
         FlowDefinition definition = FlowDefinition.builder()
@@ -230,11 +261,14 @@ class GraphFlowServiceTest {
                 .edge(new FlowEdge("a", "END"))
                 .build();
 
-        var last = service.stream(service.compile(definition), Map.of("topic", "AI"))
+        NodeOutput last = service.stream(service.compile(definition), Map.of("topic", "AI"))
                 .subscribeOn(reactor.core.scheduler.Schedulers.parallel())
                 .blockLast();
 
         assertThat(last).isNotNull();
         assertThat(last.state().data()).containsEntry("agent_out", "flow answer");
+        ArgumentCaptor<RuntimeContext> context = ArgumentCaptor.forClass(RuntimeContext.class);
+        verify(harness).call(any(Msg.class), context.capture());
+        assertThat(context.getValue().getSessionId()).isNotBlank();
     }
 }

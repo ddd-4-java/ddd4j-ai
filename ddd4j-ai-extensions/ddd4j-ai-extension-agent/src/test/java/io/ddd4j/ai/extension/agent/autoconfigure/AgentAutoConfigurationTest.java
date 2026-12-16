@@ -1,6 +1,10 @@
 package io.ddd4j.ai.extension.agent.autoconfigure;
 
+import java.util.List;
+
 import io.agentscope.core.model.Model;
+import io.agentscope.core.state.InMemoryAgentStateStore;
+import io.agentscope.core.tool.AgentTool;
 import io.agentscope.core.tool.Toolkit;
 import io.agentscope.harness.agent.HarnessAgent;
 import io.ddd4j.ai.extension.agent.service.AgentService;
@@ -8,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.beans.factory.ObjectProvider;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -117,5 +122,48 @@ class AgentAutoConfigurationTest {
         properties.getSubagents().add(blank);
 
         assertThat(AgentAutoConfiguration.parseSubagents(properties)).isEmpty();
+    }
+
+    @Test
+    void localEndpointWithoutKeySupportsNativeAndSpringTools() {
+        AgentTool local = mock(AgentTool.class);
+        when(local.getName()).thenReturn("orders");
+        when(local.getDescription()).thenReturn("query orders");
+        when(local.getParameters()).thenReturn(java.util.Map.of("type", "object"));
+        contextRunner.withPropertyValues("ddd4j.ai.agent.base-url=http://127.0.0.1:11434",
+                        "ddd4j.ai.agent.model-name=local")
+                .withBean(AgentTool.class, () -> local)
+                .withBean(ToolCallback.class, AgentAutoConfigurationTest::stubCallback)
+                .run(context -> {
+                    assertThat(context).hasSingleBean(Model.class).hasSingleBean(AgentService.class)
+                            .hasSingleBean(InMemoryAgentStateStore.class);
+                    assertThat(context.getBean(Toolkit.class).getToolNames())
+                            .contains("orders", "stub");
+                });
+    }
+
+    @Test
+    void directToolkitFactoryRemainsCallableWithOriginalSignature() {
+        ObjectProvider<List<ToolCallback>> callbacks = new ObjectProvider<>() {
+            @Override
+            public List<ToolCallback> getObject() {
+                return List.of(stubCallback());
+            }
+        };
+        Toolkit toolkit = new AgentAutoConfiguration().agentscopeToolkit(callbacks);
+        assertThat(toolkit.getToolNames()).containsExactly("stub");
+    }
+
+    @Test
+    void rejectsMissingModelAndDuplicateNativeTool() {
+        contextRunner.withPropertyValues("ddd4j.ai.agent.base-url=http://127.0.0.1:11434",
+                        "ddd4j.ai.agent.model-name=")
+                .run(context -> assertThat(context.getStartupFailure())
+                        .hasRootCauseMessage("ddd4j.ai.agent.model-name is required"));
+        AgentTool local = mock(AgentTool.class);
+        when(local.getName()).thenReturn("stub");
+        contextRunner.withBean(AgentTool.class, () -> local)
+                .withBean(ToolCallback.class, AgentAutoConfigurationTest::stubCallback)
+                .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage("Duplicate agent tool: stub"));
     }
 }

@@ -1,0 +1,9 @@
+[
+  {"hotel_id":101,"name":"玉泉小院","address":"北京玉泉路 1 号","type":"舒适型","subway":"玉泉站 A 口","facilities":"室内游泳池;儿童乐园;亲子房;早餐;健身房","price":480,"rating":4.8},
+  {"hotel_id":102,"name":"白桦庭酒店","address":"北京白桦街 12 号","type":"高档型","subway":"白桦站 B 口","facilities":"室外游泳池;健身房;无烟房","price":500,"rating":4.5},
+  {"hotel_id":103,"name":"北岸客舍","address":"北京北岸路 8 号","type":"经济型","subway":"北岸站 C 口","facilities":"室内游泳池;早餐","price":320,"rating":4.1},
+  {"hotel_id":104,"name":"柳湾假日酒店","address":"北京柳湾路 6 号","type":"高档型","subway":"柳湾站 A 口","facilities":"室内游泳池;亲子房","price":-1,"rating":4.7},
+  {"hotel_id":105,"name":"青山湖畔酒店","address":"北京青山路 5 号","type":"豪华型","subway":"青山站 B 口","facilities":"室内游泳池;健身房;儿童乐园","price":780,"rating":4.9},
+  {"hotel_id":106,"name":"晨光小筑","address":"北京玉泉路 15 号","type":"经济型","subway":"玉泉站 A 口","facilities":"早餐;行李寄存","price":230,"rating":4.6},
+  {"hotel_id":107,"name":"江畔书屋","address":"上海红叶路 9 号","type":"舒适型","subway":"红叶站 C 口","facilities":"健身房;自助洗衣","price":430,"rating":4.4}
+]

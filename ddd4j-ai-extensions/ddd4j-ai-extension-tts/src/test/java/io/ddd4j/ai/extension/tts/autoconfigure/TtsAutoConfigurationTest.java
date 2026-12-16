@@ -103,4 +103,13 @@ class TtsAutoConfigurationTest {
                     assertThat(router.backendNames()).containsExactly("edgeTtsService");
                 });
     }
+
+    @Test
+    void rejectsOutOfRangeEdgeProperties() {
+        for (String invalid : new String[]{"rate-percent=-100", "volume-percent=101", "pitch-hz=101"}) {
+            contextRunner.withPropertyValues("ddd4j.ai.tts.edge." + invalid)
+                    .run(context -> assertThat(context.getStartupFailure())
+                            .hasRootCauseInstanceOf(IllegalArgumentException.class));
+        }
+    }
 }

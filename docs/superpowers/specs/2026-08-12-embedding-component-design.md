@@ -59,3 +59,7 @@ ddd4j-ai-extension-embedding/src/main/java/io/ddd4j/ai/cmpt/embedding
 ## 8. 测试策略
 
 - 端口契约测试；批量分片与限流重试单测；维度一致性校验。
+
+## 示例接入与验收（2026-12-16）
+
+[文档向量化](../../../ddd4j-ai-samples/ddd4j-ai-sample-embedding/README.md) 按章节、固定码点数或令牌切分。对每批检查片段与向量数量，保留文件名、片段序号和标题。用 Spring AI 自带 EmbeddingMath 计算余弦相似度，拒绝维度不一致、零向量和非有限结果。章节仅用于本机结果筛选，不能充当权限边界。

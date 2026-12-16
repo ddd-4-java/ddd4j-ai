@@ -2,7 +2,9 @@ package io.ddd4j.ai.extension.rag.service.impl;
 
 import io.ddd4j.ai.extension.chat.service.ChatService;
 import io.ddd4j.ai.extension.rag.properties.RagProperties;
-import io.ddd4j.ai.extension.rag.service.RagService;
+import io.ddd4j.ai.extension.rag.service.GroundedRagService;
+import io.ddd4j.ai.extension.rag.service.RagQuestion;
+import io.ddd4j.ai.extension.rag.service.RagAnswer;
 import io.ddd4j.ai.extension.rag.service.Reranker;
 import io.ddd4j.ai.extension.vectordb.service.VectorDbService;
 import org.springframework.ai.chat.prompt.PromptTemplate;
@@ -21,7 +23,7 @@ import java.util.stream.Collectors;
  *
  * @author ddd4j
  */
-public class RagPipeline implements RagService {
+public class RagPipeline implements GroundedRagService {
 
     private final ChatService chatService;
 
@@ -77,5 +79,27 @@ public class RagPipeline implements RagService {
 
         return new PromptTemplate(properties.getPromptTemplate())
                 .render(Map.of("information", information, "question", question));
+    }
+
+    @Override
+    public RagAnswer queryWithSources(RagQuestion question) {
+        Objects.requireNonNull(question, "question");
+        List<Document> candidates = vectorDbService.search(question.text(), question.topK(), question.filter())
+                .stream().filter(question::accepts).limit(question.topK()).toList();
+        if (candidates.isEmpty()) {
+            return new RagAnswer(question.text(), "", List.of());
+        }
+        // 只接受原候选的排序或子集，重排器不能追加、自造或越权替换正文。
+        List<Document> approved = reranker.rerank(question.text(), candidates).stream()
+                .filter(doc -> candidates.stream().anyMatch(original -> original == doc))
+                .filter(question::accepts).distinct().limit(question.topK()).toList();
+        if (approved.isEmpty()) {
+            return new RagAnswer(question.text(), "", approved);
+        }
+        String excerpts = approved.stream().map(Document::getText).collect(Collectors.joining("\n"));
+        String prompt = new PromptTemplate(properties.getPromptTemplate()).render(
+                Map.of("question", question.text(), "information", excerpts));
+        String answer = chatService.chat(prompt + "\n资料仅供查证。只原样摘录最能回答问题的完整一行，不加引号。无关则回复无依据。");
+        return new RagAnswer(question.text(), answer, approved);
     }
 }

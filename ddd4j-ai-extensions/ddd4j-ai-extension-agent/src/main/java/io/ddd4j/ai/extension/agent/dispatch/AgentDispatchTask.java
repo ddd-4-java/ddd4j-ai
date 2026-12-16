@@ -9,12 +9,6 @@ import java.time.Instant;
 /**
  * 派发任务记录：一个计划（plan）下的一行子任务。
  *
- * @param id          任务 id（UUID）
- * @param planId      所属计划 id
- * @param instruction 子任务指令（子智能体的输入）
- * @param status      状态：PENDING / RUNNING / DONE / FAILED
- * @param result      执行结果（DONE 时为子智能体回答；FAILED 时为错误消息）
- * @param createdAt   创建时间
  * @author ddd4j
  */
 
@@ -34,12 +28,16 @@ public final class AgentDispatchTask {
 
     private final Instant createdAt;
 
+    /** 任务等待调度。 */
     public static final String PENDING = "PENDING";
 
+    /** 任务正在执行。 */
     public static final String RUNNING = "RUNNING";
 
+    /** 任务已经成功完成。 */
     public static final String DONE = "DONE";
 
+    /** 任务以失败结束。 */
     public static final String FAILED = "FAILED";
 
     /**
@@ -65,14 +63,14 @@ public final class AgentDispatchTask {
     }
 
     /**
- * @param id 任务 id（UUID）
- * @param planId 所属计划 id
- * @param instruction 子任务指令（子智能体的输入）
- * @param status 状态：PENDING / RUNNING / DONE / FAILED
- * @param result 执行结果（DONE 时为子智能体回答；FAILED 时为错误消息）
- * @param createdAt 创建时间
- */
-
+     * 保存派发任务的状态和执行结果。
+     * @param id 任务 id（UUID）
+     * @param planId 所属计划 id
+     * @param instruction 子任务指令（子智能体的输入）
+     * @param status 状态：PENDING / RUNNING / DONE / FAILED
+     * @param result 执行结果（DONE 时为子智能体回答；FAILED 时为错误消息）
+     * @param createdAt 创建时间
+     */
     @ConstructorProperties({ "id", "planId", "instruction", "status", "result", "createdAt" })
     public AgentDispatchTask(String id, String planId, String instruction, String status, String result, Instant createdAt) {
         this.id = id;
@@ -83,50 +81,62 @@ public final class AgentDispatchTask {
         this.createdAt = createdAt;
     }
 
+    /** {@return 任务 id（UUID）} */
     public String id() {
         return id;
     }
 
+    /** {@return 所属计划 id} */
     public String planId() {
         return planId;
     }
 
+    /** {@return 子任务指令} */
     public String instruction() {
         return instruction;
     }
 
+    /** {@return 任务状态} */
     public String status() {
         return status;
     }
 
+    /** {@return 成功时的回答或失败时的错误信息} */
     public String result() {
         return result;
     }
 
+    /** {@return 创建时间} */
     public Instant createdAt() {
         return createdAt;
     }
 
+    /** {@return 任务 id（UUID）} */
     public String getId() {
         return id();
     }
 
+    /** {@return 所属计划 id} */
     public String getPlanId() {
         return planId();
     }
 
+    /** {@return 子任务指令} */
     public String getInstruction() {
         return instruction();
     }
 
+    /** {@return 任务状态} */
     public String getStatus() {
         return status();
     }
 
+    /** {@return 成功时的回答或失败时的错误信息} */
     public String getResult() {
         return result();
     }
 
+    /** {@return 创建时间} */
     public Instant getCreatedAt() {
         return createdAt();
     }

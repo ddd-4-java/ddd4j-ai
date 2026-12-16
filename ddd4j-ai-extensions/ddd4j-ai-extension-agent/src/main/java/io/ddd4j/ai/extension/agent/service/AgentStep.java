@@ -7,9 +7,6 @@ import java.util.Objects;
 /**
  * 智能体执行中的一步：思考 / 动作 / 观察 / 结果（流式与诊断用）。
  *
- * @param type    步骤类型：plan / thought / action / observation / execution / result
- * @param content 步骤内容
- * @param index   步骤序号（0 起）
  * @author ddd4j
  */
 
@@ -41,26 +38,32 @@ public final class AgentStep {
         this.index = index;
     }
 
+    /** {@return 步骤类型为plan / thought / action / observation / execution / result} */
     public String type() {
         return type;
     }
 
+    /** {@return 步骤内容} */
     public String content() {
         return content;
     }
 
+    /** {@return 步骤序号（0 起）} */
     public int index() {
         return index;
     }
 
+    /** {@return 步骤类型为plan / thought / action / observation / execution / result} */
     public String getType() {
         return type();
     }
 
+    /** {@return 步骤内容} */
     public String getContent() {
         return content();
     }
 
+    /** {@return 步骤序号（0 起）} */
     public int getIndex() {
         return index();
     }

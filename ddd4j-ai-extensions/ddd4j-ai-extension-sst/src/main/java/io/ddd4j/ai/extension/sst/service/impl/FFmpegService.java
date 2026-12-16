@@ -18,6 +18,10 @@ import java.io.OutputStream;
 @Slf4j
 public class FFmpegService {
 
+    /** 使用系统路径中的 ffmpeg 命令进行转码。 */
+    public FFmpegService() {
+    }
+
     private String ffmpegBin = "ffmpeg";
 
     private byte[] ffmpegConvertBytes(String[] command, byte[] sourceAry) throws IOException, InterruptedException {

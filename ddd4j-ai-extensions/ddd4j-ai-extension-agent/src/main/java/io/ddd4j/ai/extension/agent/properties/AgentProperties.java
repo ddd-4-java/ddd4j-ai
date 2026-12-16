@@ -1,5 +1,7 @@
 package io.ddd4j.ai.extension.agent.properties;
 
+import java.util.Set;
+
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -49,7 +51,7 @@ public class AgentProperties {
     private String modelName = "gpt-4o-mini";
 
     /**
-     * OpenAI 兼容模型 API Key；为空时不装配 HarnessAgent（需业务注入 Model Bean 兜底）。
+     * OpenAI 兼容模型 API Key；无密钥时仅允许显式指定的本机服务。
      */
     private String apiKey;
 
@@ -57,6 +59,12 @@ public class AgentProperties {
      * OpenAI 兼容模型 Base URL（如 https://api.deepseek.com / Ollama 本地地址）。
      */
     private String baseUrl;
+
+    /** OpenAI 兼容模型是否流式返回。 */
+    private boolean stream = true;
+
+    /** 授权给智能体的 Ddd4j MCP 工具全名，默认不授权。 */
+    private Set<String> mcpTools = Set.of();
 
     /**
      * 是否启用内置任务清单（HarnessAgent enableTaskList：智能体可自建/追踪任务）。
@@ -84,6 +92,10 @@ public class AgentProperties {
     @Getter
     @Setter
     public static class SubagentSpec {
+
+        /** 创建可供 Spring 绑定的子智能体声明。 */
+        public SubagentSpec() {
+        }
 
         /**
          * 子智能体名称（唯一标识）。
