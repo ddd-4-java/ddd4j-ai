@@ -20,14 +20,19 @@
 
     <properties>
         <ddd4j-boot.version>4.0.x.20260630-SNAPSHOT</ddd4j-boot.version>
-        <jackson-bom.version>3.2.1</jackson-bom.version>
+        <!-- 继承的 Ddd4j BOM 直接管理以下框架制品，单独导入 Boot BOM 不能覆盖这些条目。 -->
+        <spring-framework.version>7.1.0</spring-framework.version>
+        <micrometer.version>1.18.0</micrometer.version>
+        <netty.version>4.2.20.Final</netty.version>
+        <reactor-core.version>3.9.0</reactor-core.version>
+        <jackson-bom.version>3.2.3</jackson-bom.version>
         <tts-edge-java.version>1.3.3</tts-edge-java.version>
         <protobuf-java.version>4.35.1</protobuf-java.version>
         <google-protos.version>2.74.0</google-protos.version>
         <jsonschema.version>5.0.0</jsonschema.version>
         <microsoft-speech-sdk.version>1.51.1</microsoft-speech-sdk.version>
         <!-- 与 Spring AI 同步校验 MCP SDK 和 Alibaba Graph，避免旧客户端和里程碑版本混入。 -->
-        <mcp-bom.version>2.2.0</mcp-bom.version>
+        <mcp-bom.version>2.2.1</mcp-bom.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <spring-ai-alibaba.version>2.1.0.1</spring-ai-alibaba.version>
         <spring-ai-alibaba-extensions.version>${spring-ai-alibaba.version}</spring-ai-alibaba-extensions.version>
@@ -35,10 +40,10 @@
         <spring-ai-alibaba-graph.version>${spring-ai-alibaba.version}</spring-ai-alibaba-graph.version>
         <spring-ai-community.version>1.0.0</spring-ai-community.version>
         <spring-ai-retry.version>${spring-ai.version}</spring-ai-retry.version>
-        <langchain4j.version>1.19.0</langchain4j.version>
-        <agentscope-java.version>2.0.2</agentscope-java.version>
+        <langchain4j.version>1.25.0</langchain4j.version>
+        <agentscope-java.version>2.0.5</agentscope-java.version>
         <whispercpp.version>1.4.0</whispercpp.version>
-        <dashscope-sdk-java.version>2.22.9</dashscope-sdk-java.version>
+        <dashscope-sdk-java.version>3.0.1</dashscope-sdk-java.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <tika.version>3.3.2</tika.version>
         <!-- Agentscope 2.0.0 与 Jackson 3 不兼容（victools 5.0.0 返回 tools.jackson ObjectNode，
@@ -49,7 +54,7 @@
     <dependencyManagement>
         <dependencies>
             <!-- 0-1. Testcontainers 家族基线钉版 1.21.4：BOM import 置于本 pom 最前，
-                 压过下方 Boot 4.0.7 所带 testcontainers-bom 2.0.5（2.0 线已把 ollama/mysql
+                 压过下方 Boot 4.2.0 所带 testcontainers-bom 2.0.5（2.0 线已把 ollama/mysql
                  等构件改名为 testcontainers-* 前缀，导致 org.testcontainers:ollama 无版本可管理）；
                  同时以下方直接条目覆盖上游 ddd4j-dependencies 继承的 junit-jupiter 1.20.6 /
                  postgresql 1.20.6 / testcontainers 2.0.3 散条目，保证核心与模块同版。
@@ -88,7 +93,7 @@
                 <artifactId>ollama</artifactId>
                 <version>${testcontainers.version}</version>
             </dependency>
-            <!-- 0. Jackson 版本治理（项目规范）：2.0.x 线基于 Jackson 3（tools.jackson），
+            <!-- 0. Jackson 版本治理（项目规范）：3.0.x 线基于 Jackson 3（tools.jackson），
                  import tools.jackson:jackson-bom；dependencies 直接使用组件不写版本号。 -->
             <dependency>
                 <groupId>tools.jackson</groupId>
@@ -98,7 +103,7 @@
                 <scope>import</scope>
             </dependency>
             <!-- 0a. Jackson 2.x 基线对齐：上游 ddd4j-dependencies 链的传递 BOM 先 import 了
-                 jackson-bom 2.13.5（「同 pom 内先 import 者优先」压过 Boot 4.0.7 的 jackson-2-bom
+                 jackson-bom 2.13.5（「同 pom 内先 import 者优先」压过 Boot 的 jackson-2-bom
                  2.21.4 与下方本 pom 的 import），导致 jackson-databind 2.13.5 缺 2.16+ 的
                  DatatypeFeature 类——Spring AI 的 OllamaApi 构造时 NoClassDefFoundError（CI 全新
                  类路径必现）。Spring AI 2.0 同时用 Jackson 2 API 与 Jackson 3（tools.jackson）；
@@ -114,29 +119,38 @@
                 <artifactId>jackson-core</artifactId>
                 <version>2.22.2</version>
             </dependency>
-            <!-- 0. Spring Boot 4 / Framework 7 基线前置对齐：上游 ddd4j-dependencies import 的
-                 micronaut-platform（4.10，Boot 3.5/FW 6.2 系）携带 spring-boot-* 3.5.x 与
-                 spring-* 6.2.x 管理条目，会压过 boot 4.0.x 线的基线（实测 starter-webmvc:4.0.5
-                 的 spring-boot-starter 被调解为 3.5.10 导致 NoSuchMethodError）。此处按
-                 「同 pom 内先 import 者优先」在所有上游 BOM 之前钉住 Boot 4.0.5 / FW 7.0.8。 -->
+            <!-- 与 Spring AI 2.1 自动装配使用相同的 Boot 4.2 / Framework 7.1。
+                 放在 Ddd4j Boot BOM 前，避免其旧版框架管理条目优先。 -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
-                <version>4.0.7</version>
+                <version>${spring-boot.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
             <!-- 实测上游某 BOM 存在 spring-boot / spring-boot-starter 3.5.10 的显式管理条目
-                 （优先于上述 BOM import，来源待 ddd4j 批次深挖），直接声明对齐 Boot 4.0.5 -->
+                 （优先于上述 BOM import，来源待 ddd4j 批次深挖），两个核心制品显式跟随当前 Boot BOM -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot</artifactId>
-                <version>4.0.7</version>
+                <version>${spring-boot.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-starter</artifactId>
-                <version>4.0.7</version>
+                <version>${spring-boot.version}</version>
+            </dependency>
+
+            <!-- 上游直接写入旧版 Reactor 版本，流式客户端和测试与 Boot 4.2 的 Reactor 2026.0.0 对齐。 -->
+            <dependency>
+                <groupId>io.projectreactor</groupId>
+                <artifactId>reactor-core</artifactId>
+                <version>${reactor-core.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.projectreactor</groupId>
+                <artifactId>reactor-test</artifactId>
+                <version>${reactor-core.version}</version>
             </dependency>
 
             <!-- 1. AI 专属依赖管理优先声明，确保其版本覆盖 Boot 通用依赖管理中的旧 AI 组件 -->

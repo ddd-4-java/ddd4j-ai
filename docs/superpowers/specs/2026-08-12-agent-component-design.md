@@ -1,12 +1,12 @@
 # Agent 智能体编排组件设计
 
-初稿 2026-08-12 · AgentScope 迁移 2026-09-02 · `2.0.x` 更新 2026-12-16
+初稿 2026-08-12 · AgentScope 迁移 2026-09-02 · `3.0.x` 更新 2026-12-16
 
 [整体架构](2026-08-07-ddd4j-ai-architecture-design.md) · [MCP 工具](2026-08-12-mcp-component-design.md) · [扩展源码](../../../ddd4j-ai-extensions/ddd4j-ai-extension-agent/src/main/java/io/ddd4j/ai/extension/agent) · [四个可执行应用](../../../ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md)
 
 ## 1. 目标和边界
 
-业务通过 `AgentService` 提交指令，AgentScope Java 2.0.2 的 `HarnessAgent` 负责模型调用、工具选择、结果回填和终止。Ddd4j 负责 Spring 装配、身份与会话的传递、工具适配、计划任务派发和错误边界。模型、工具、会话存储和工作区分别配置。业务可用自己的 Bean 替换默认组件。
+业务通过 `AgentService` 提交指令，AgentScope Java 2.0.5 的 `HarnessAgent` 负责模型调用、工具选择、结果回填和终止。Ddd4j 负责 Spring 装配、身份与会话的传递、工具适配、计划任务派发和错误边界。模型、工具、会话存储和工作区分别配置。业务可用自己的 Bean 替换默认组件。
 
 2026-08 的方案提出自建 ReAct、Plan-Execute、以 MCP 统一接入工具。2026-09 切换到 AgentScope 后，ReAct 循环交给 Harness，显式业务计划由 `AgentPlanOrchestrator` 执行。模型调用使用 AgentScope `Model`，工具可来自 Java、Spring AI 或 Ddd4j MCP。应用可以同时使用 Chat 和 Memory 扩展，AgentScope 状态由 `AgentStateStore` 负责。Spring AI 原生 MCP 回调的兼容性约束仍保持。
 

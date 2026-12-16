@@ -1,10 +1,11 @@
 package io.ddd4j.ai.extension.tts.service.impl;
 
-import com.alibaba.dashscope.audio.qwen_tts_realtime.QwenTtsRealtime;
-import com.alibaba.dashscope.audio.qwen_tts_realtime.QwenTtsRealtimeCallback;
-import com.alibaba.dashscope.audio.qwen_tts_realtime.QwenTtsRealtimeConfig;
-import com.alibaba.dashscope.audio.qwen_tts_realtime.QwenTtsRealtimeParam;
+import com.alibaba.dashscope.legacy_2x.audio.qwen_tts_realtime.QwenTtsRealtime;
+import com.alibaba.dashscope.legacy_2x.audio.qwen_tts_realtime.QwenTtsRealtimeCallback;
+import com.alibaba.dashscope.legacy_2x.audio.qwen_tts_realtime.QwenTtsRealtimeConfig;
+import com.alibaba.dashscope.legacy_2x.audio.qwen_tts_realtime.QwenTtsRealtimeParam;
 import com.google.gson.JsonObject;
+import org.springframework.util.StringUtils;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,6 +44,7 @@ final class DashScopeSdkClient implements DashScopeRealtimeClient {
     private final AtomicReference<BiConsumer<Integer, String>> closeHandler = new AtomicReference<>();
 
     private volatile QwenTtsRealtime client;
+    private long connectionId;
 
     DashScopeSdkClient(String apiKey, String model, String voice) {
         this.apiKey = Objects.requireNonNull(apiKey, "apiKey");
@@ -52,21 +54,16 @@ final class DashScopeSdkClient implements DashScopeRealtimeClient {
 
     @Override
     public void connect() {
-        var paramBuilder = QwenTtsRealtimeParam.builder()
+        // SDK 3 的通用 RealtimeSession.commit 提交音频。Qwen 实时合成仍使用专用的文本缓冲协议。
+        QwenTtsRealtimeParam param = QwenTtsRealtimeParam.builder()
                 .model(model)
-                .apikey(apiKey);
-        QwenTtsRealtimeParam param = paramBuilder.build();
-
-        this.client = new QwenTtsRealtime(param, new QwenTtsRealtimeCallback() {
-            @Override
-            public void onOpen() {
-                // session 建立完成，业务方无需关心
-            }
-
+                .apikey(apiKey)
+                .build();
+        QwenTtsRealtime socket = new QwenTtsRealtime(param, new QwenTtsRealtimeCallback() {
             @Override
             public void onEvent(JsonObject event) {
                 Consumer<JsonObject> handler = eventHandler.get();
-                if (handler != null) {
+                if (Objects.nonNull(handler)) {
                     handler.accept(event);
                 }
             }
@@ -74,28 +71,51 @@ final class DashScopeSdkClient implements DashScopeRealtimeClient {
             @Override
             public void onClose(int code, String reason) {
                 BiConsumer<Integer, String> handler = closeHandler.get();
-                if (handler != null) {
+                if (Objects.nonNull(handler)) {
                     handler.accept(code, reason);
                 }
             }
         });
 
-        // 通过 session.update 应用 voice 配置（SDK 在 update 时把 voice 写入 control 帧）
-        if (voice != null && !voice.isBlank()) {
-            try {
-                QwenTtsRealtimeConfig config = QwenTtsRealtimeConfig.builder().voice(voice).build();
-                client.updateSession(config);
-            } catch (RuntimeException ex) {
-                // 旧版本 SDK 可能不暴露 voice builder；记录后继续（用模型默认音色）
-                log.warn("DashScope SDK voice 配置失败，使用模型默认: {}", ex.getMessage());
-            }
+        // 握手会阻塞。close() 在等待期间仍可作废本次连接，避免取消后继续发送文本。
+        long attempt;
+        synchronized (this) {
+            attempt = ++connectionId;
+        }
+        try {
+            socket.connect();
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw connectionFailure(socket, interrupted);
+        } catch (Exception ex) {
+            throw connectionFailure(socket, ex);
         }
 
-        try {
-            client.connect();
-        } catch (Exception e) {
-            throw new IllegalStateException("DashScope Qwen3-TTS WebSocket 连接失败: " + e.getMessage(), e);
+        synchronized (this) {
+            if (connectionId != attempt) {
+                socket.close();
+                throw new IllegalStateException("DashScope Qwen3-TTS 连接已取消");
+            }
+            // updateSession 会立即发送帧，须在握手完成后、首次追加文本前配置。
+            if (StringUtils.hasText(voice)) {
+                try {
+                    socket.updateSession(QwenTtsRealtimeConfig.builder().voice(voice).mode("commit").build());
+                } catch (RuntimeException ex) {
+                    log.warn("DashScope 音色配置失败，使用模型默认音色，异常类型为 {}", ex.getClass().getSimpleName());
+                }
+            }
+            client = socket;
         }
+    }
+
+    private IllegalStateException connectionFailure(QwenTtsRealtime socket, Exception cause) {
+        try {
+            socket.close();
+        } catch (RuntimeException closeFailure) {
+            // SDK 在握手前失败时可能尚未创建连接，保留原始异常。
+            cause.addSuppressed(closeFailure);
+        }
+        return new IllegalStateException("DashScope Qwen3-TTS WebSocket 连接失败", cause);
     }
 
     @Override
@@ -115,8 +135,13 @@ final class DashScopeSdkClient implements DashScopeRealtimeClient {
 
     @Override
     public void close() {
-        QwenTtsRealtime c = this.client;
-        if (c != null) {
+        QwenTtsRealtime c;
+        synchronized (this) {
+            connectionId++;
+            c = client;
+            client = null;
+        }
+        if (Objects.nonNull(c)) {
             c.close();
         }
     }
@@ -133,7 +158,7 @@ final class DashScopeSdkClient implements DashScopeRealtimeClient {
 
     private QwenTtsRealtime ensureConnected() {
         QwenTtsRealtime c = client;
-        if (c == null) {
+        if (Objects.isNull(c)) {
             throw new IllegalStateException("DashScope 客户端未连接，请先调用 connect()");
         }
         return c;

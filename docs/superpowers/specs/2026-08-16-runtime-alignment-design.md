@@ -169,3 +169,16 @@ flowchart LR
   编译的 Graph 2.1.0.1，避免类路径混入 2.0.0-M1。MCP SDK 对齐 2.2.0。
 - 运行 `./mvnw -DskipTests=false -pl :ddd4j-ai-sample-app -am -Dtest=SpringAiOllamaContractTest -Dsurefire.failIfNoSpecifiedTests=false test`
   可在无需下载模型时复核 HTTP 请求、会话失败路径和检索结果传递。
+
+## 10. 3.0.x 维护线（2026-12-16）
+
+从已验证的 `2.0.x` 快进，保留全部业务端口、组件、示例、测试和文档。使用独立的
+`3.0.x.20260630-SNAPSHOT` 坐标，避免覆盖 2.0.x 的本地制品。分支号和 Spring AI 主版本独立。
+
+- 以 Maven Central 正式发布的制品为准。Spring AI BOM、模型、RAG、向量库、MCP 集成与 Retry 统一为 2.1.0，
+  Spring AI Alibaba BOM、Extensions 和 Graph 统一为 2.1.0.1。保留独立发布的社区与 NL2SQL 坐标。
+- Spring AI 2.1.0 的模型自动装配直接依赖 Boot 4.2.0，AI 工程统一 Boot BOM、插件与启动器，并核实 Framework 7.1.0。
+- MCP Java SDK、AgentScope、DashScope SDK 和 LangChain4j BOM 分别校验稳定版本。不得引入预发布版，
+  不更改 Ddd4j 父链、跨进程回调互斥、会话隔离或测试门禁。
+- 核对 Maven 实际解析、可执行 JAR、MCP 两条调用路径、四个智能体、Flow 和实时语音测试。
+  核验两个远端的提交以及 `2.0.x` 是 `3.0.x` 的祖先。

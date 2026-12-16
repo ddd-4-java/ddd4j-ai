@@ -14,7 +14,7 @@
 架构的业务系统，提供可插拔的 AI 组件模块。
 
 项目继承 `spring-boot-starter-parent` 构建规范，通过 `ddd4j-ai-dependencies` → `ddd4j-boot-dependencies`
-链式治理第三方版本，在 [Spring AI](https://docs.spring.io/spring-ai/reference/index.html) 2.0.0 基础上，统一管理 Spring AI
+链式治理第三方版本，在 [Spring AI](https://docs.spring.io/spring-ai/reference/index.html) 2.1.0 基础上，统一管理 Spring AI
 Alibaba、MCP、向量检索、语音处理等 AI 依赖版本，并以 **组件化（cmpt）** 方式向业务服务暴露能力。
 
 本设计文档从原 README 迁入，作为所有组件级 spec 的公共引用基线：组件 spec 的"架构"章节均以本文档第 4、6、7、8 节为准。
@@ -111,7 +111,7 @@ Alibaba、MCP、向量检索、语音处理等 AI 依赖版本，并以 **组件
 |------ddd4j-ai-sample-app                 # Ollama Web 应用
 ```
 
-### 5.1 示例工程边界（2.0.x）
+### 5.1 示例工程边界（2.0.x 与 3.0.x）
 
 - 17 个能力示例、4 个智能体应用和 4 个 MCP 应用各自声明所需扩展，能用 Maven 的 `-pl :ddd4j-ai-sample-场景名 -am` 单独选取。示例之间没有制品依赖，父 POM 不引入全套扩展。每个示例提供独立启动入口、输入、前提和可观察结果，沿用不安装、不发布的约定。
 - `integrated` 保留多轮对话、RAG 链路、智能体、知识库、多模型路由、文档理解和编排七个场景，增加下文十个业务场景，承载 AgentScope 与 Ddd4j MCP 共存测试。`app` 保持原坐标、Web 接口、Ollama 配置和契约测试。生产扩展不依赖示例。
@@ -212,24 +212,27 @@ SDK。其余组件（chat、rag、agent 等）按相同分层约定逐步填充 
 
 ### 9.2 AI 第三方依赖版本（ddd4j-ai-dependencies 实际声明）
 
-> 以 `ddd4j-ai-dependencies/pom.xml` 为事实源（核对于 2026-08-16，当日已升级至 Maven Central 最新稳定版）。
+> 3.0.x 以 `ddd4j-ai-dependencies/pom.xml` 和根 POM 为准。以下版本核对于 2026-12-16。
 
 | 依赖                                 | 版本                    | 属性                              |
 |--------------------------------------|-------------------------|-----------------------------------|
-| Spring AI BOM                        | 2.0.0                   | `spring-ai.version`               |
-| Spring AI Alibaba BOM                | 2.0.0-M1.1              | `spring-ai-alibaba.version`       |
-| Spring AI Alibaba Extensions BOM     | 2.0.0-M1.1              | 同上                              |
-| Spring AI Alibaba Graph Core         | 2.0.0-M1.1              | `spring-ai-alibaba-graph.version` |
+| Spring AI BOM                        | 2.1.0                   | `spring-ai.version`               |
+| Spring AI Alibaba BOM                | 2.1.0.1                 | `spring-ai-alibaba.version`       |
+| Spring AI Alibaba Extensions BOM     | 2.1.0.1                 | 同上                              |
+| Spring AI Alibaba Graph Core         | 2.1.0.1                 | `spring-ai-alibaba-graph.version` |
 | Spring AI Community（Moonshot/千帆） | 1.0.0                   | `spring-ai-community.version`     |
-| LangChain4j BOM                      | 1.19.0                  | `langchain4j.version`             |
-| AgentScope Java BOM                  | 2.0.2                   | `agentscope-java.version`         |
-| MCP SDK BOM                          | 2.0.0                   | `mcp-bom.version`                 |
+| LangChain4j BOM                      | 1.25.0                  | `langchain4j.version`             |
+| AgentScope Java BOM                  | 2.0.5                   | `agentscope-java.version`         |
+| MCP SDK BOM                          | 2.2.1                   | `mcp-bom.version`                 |
+| DashScope SDK                        | 3.0.1                   | `dashscope-sdk-java.version`       |
+| Spring Boot                          | 4.2.0                   | `spring-boot.version`              |
+| Spring Framework                     | 7.1.0                   | `spring-framework.version`         |
 | Microsoft Speech SDK                 | 1.51.1                  | `microsoft-speech-sdk.version`    |
 | WhisperCpp                           | 1.4.0                   | `whispercpp.version`              |
 | tts-edge-java                        | 1.3.3                   | `tts-edge-java.version`           |
 | Protobuf Java                        | 4.35.1                  | `protobuf-java.version`           |
 | proto-google-common-protos           | 2.74.0                  | `google-protos.version`           |
-| ddd4j-boot-dependencies              | 3.4.x.20260630-SNAPSHOT | `ddd4j-boot.version`              |
+| ddd4j-boot-dependencies              | 4.0.x.20260630-SNAPSHOT | `ddd4j-boot.version`              |
 
 > 版本升级记录（2026-08-16）：langchain4j 1.18.1→1.19.0、agentscope 2.0.1→2.0.2、speech-sdk 1.47.0→1.51.1、protobuf
 > 4.31.0→4.35.1、proto-google-common-protos 2.57.0→2.74.0、tts-edge-java 1.3.1→1.3.3。升级后全模块 38 个单元测试全绿。
@@ -237,12 +240,9 @@ SDK。其余组件（chat、rag、agent 等）按相同分层约定逐步填充 
 > 2.0.2-subagent-bugfix（补丁变体），选用正式版 2.0.2；③ `jsonschema.version=5.0.0` 属性当前未被 dependencyManagement
 > 引用（历史残留）。
 
-### 9.3 待确认依赖（README 历史列出但 pom 未直接声明）
+### 9.3 文档与 OCR 依赖
 
-| 依赖            | README 标注 | pom 实际                      | 处置                                                                        |
-|-----------------|-------------|-------------------------------|-----------------------------------------------------------------------------|
-| Apache PDFBox   | 3.0.5       | **未在 ai-dependencies 声明** | 待确认是否经 `ddd4j-boot-dependencies` 间接提供；OCR 模块实施前需补齐或确认 |
-| Apache Tika BOM | 3.2.2       | **未在 ai-dependencies 声明** | 同上                                                                        |
+`ddd4j-ai-dependencies` 直接管理 PDFBox 3.0.8 与 Tika 3.3.2，使用方按场景声明所需模块。
 
 ### 9.4 运行时对齐（2026-08-16 已解决）：Spring AI 2.0 与 Spring Framework 7
 

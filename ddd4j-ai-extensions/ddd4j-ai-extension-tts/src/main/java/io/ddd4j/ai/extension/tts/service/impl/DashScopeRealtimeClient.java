@@ -6,7 +6,7 @@ import java.util.function.Consumer;
 
 /**
  * DashScope Qwen3-TTS Realtime API 客户端抽象：把
- * {@code com.alibaba.dashscope.audio.qwen_tts_realtime.QwenTtsRealtime} 的 okhttp WebSocket
+ * {@code QwenTtsRealtime} 的 okhttp WebSocket
  * 交互抽象为 {@link #connect() / #appendText(String) / #commit() / #finish() / #close()}，
  * 通过 {@link Consumer} 回调把音频字节回调到上层。
  *
@@ -33,7 +33,7 @@ public interface DashScopeRealtimeClient {
     }
 
     /**
-     * 启动 WebSocket 长连接（dashscope SDK 内部异步建链）。
+     * 启动 WebSocket 长连接（等待 SDK 完成握手）。
      */
     void connect();
 

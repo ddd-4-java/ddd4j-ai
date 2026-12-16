@@ -32,8 +32,9 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- 当前项目版本号 -->
-        <revision>2.0.x.20260630-SNAPSHOT</revision>
+        <revision>3.0.x.20260630-SNAPSHOT</revision>
         <java.version>21</java.version>
+        <spring-boot.version>4.2.0</spring-boot.version>
         <maven.version>3.6.3</maven.version>
         <maven-dependency-check-plugin.version>12.2.2</maven-dependency-check-plugin.version>
         <!-- Testcontainers 家族基线版本（分支统一钉版，避免上游 BOM 漂移）。
@@ -168,6 +169,7 @@
                 <plugin>
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${spring-boot.version}</version>
                     <executions>
                         <execution>
                             <goals>

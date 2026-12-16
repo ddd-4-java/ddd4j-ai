@@ -2,7 +2,7 @@
 
 - 日期：2026-08-12
 - 作者：ddd4j
-- 版本范围为 `2.0.x`，2026-12-16 补充原生回调与 AgentScope 的兼容约束。
+- 版本范围为 `3.0.x`，2026-12-16 补充原生回调与 AgentScope 的兼容约束。
 - 组件为 `ddd4j-ai-extension-mcp`，负责 Model Context Protocol 客户端的工具接入。
 - 关联文档包括 [整体架构](2026-08-07-ddd4j-ai-architecture-design.md) 和 [运行时对齐](2026-08-16-runtime-alignment-design.md)。
 
@@ -15,7 +15,7 @@ MCP SDK，为 agent 提供跨进程、跨语言的工具接入能力，并支持
 
 ## 2. 目标
 
-- 由 `ddd4j-ai-dependencies` 管理 Spring AI 2.1.0 与 MCP SDK 2.2.0，复用 Starter 管理的客户端及连接。
+- 由 `ddd4j-ai-dependencies` 管理 Spring AI 2.1.0 与 MCP SDK 2.2.1，复用 Starter 管理的客户端及连接。
 - 通过 `McpToolProvider` 发现和调用工具。资源、提示词和服务端暴露仍属原设计方向。
 - 提供 Spring Boot AutoConfiguration，业务侧声明即生效。
 - 允许应用在同一 Spring 容器中使用 AgentScope、Flow 和 MCP 端口。
@@ -27,7 +27,7 @@ MCP SDK，为 agent 提供跨进程、跨语言的工具接入能力，并支持
 
 ## 3. 工具调用与运行时互斥
 
-AgentScope 2.0.2 调用 victools 4.38.0 返回 Jackson 2 的 `com.fasterxml.jackson.databind.node.ObjectNode`。
+AgentScope 2.0.5 调用 victools 4.38.0 返回 Jackson 2 的 `com.fasterxml.jackson.databind.node.ObjectNode`。
 Spring AI 2.1.0 的原生 MCP 回调需要 `JacksonSchemaModule`、`Swagger2Module` 和返回
 `tools.jackson.databind.node.ObjectNode` 的 `SchemaGenerator.generateSchema(Type, Type...)`。
 共享 BOM 即使在单独引入 MCP 时也会选中 4.38.0。仅在启动时查找 AgentScope Bean 会漏掉这种组合。
@@ -38,7 +38,7 @@ Spring AI 2.1.0 的原生 MCP 回调需要 `JacksonSchemaModule`、`Swagger2Modu
 `org.springframework.ai.mcp.client.common.autoconfigure.McpToolCallbackAutoConfiguration`。
 保留 Legacy 客户端、Modern 连接、AgentScope、Flow、业务声明的 `ToolCallback` 与 `ToolCallbackProvider`。
 兼容的独立 Spring AI 应用按上游配置装配。过滤器不会修改 Maven 依赖，也无法修复应用强制升级到 victools 5 后
-AgentScope 2.0.2 自身的二进制不兼容。应用直接 `@Import` 原生配置或手工创建回调时，自行保证兼容性。
+AgentScope 2.0.5 自身的二进制不兼容。应用直接 `@Import` 原生配置或手工创建回调时，自行保证兼容性。
 
 | 配置项（默认值均为 true） | 设为 false 的效果 |
 | --- | --- |

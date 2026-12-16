@@ -52,7 +52,7 @@
             <groupId>io.agentscope</groupId>
             <artifactId>agentscope-extensions-model-openai</artifactId>
         </dependency>
-        <!-- 状态持久化（会话可恢复）：mysql 实现 + 调度抽象（BOM 2.0.2 管理） -->
+        <!-- 状态持久化（会话可恢复）：mysql 实现 + 调度抽象（AgentScope BOM 管理） -->
         <dependency>
             <groupId>io.agentscope</groupId>
             <artifactId>agentscope-extensions-mysql</artifactId>

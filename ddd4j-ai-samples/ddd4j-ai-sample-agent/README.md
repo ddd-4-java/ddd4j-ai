@@ -61,7 +61,7 @@ python3 scripts/verify_agents.py --live --confirm-fixtures --extended
 
 ## 上游来源和二次整合
 
-从本地 `agentscope-java/agentscope-examples/agents` 复制并按下表移植。保留原有版权头和 [Apache 2.0 许可](shared/resources/META-INF/LICENSE-AGENTSCOPE.txt)，每个可执行包均带该许可。所有应用使用 Ddd4j BOM 管理的 AgentScope 2.0.2。共享 Web 源码在四个模块各自编译，不要求安装上游项目或其他示例。
+从本地 `agentscope-java/agentscope-examples/agents` 复制并按下表移植。保留原有版权头和 [Apache 2.0 许可](shared/resources/META-INF/LICENSE-AGENTSCOPE.txt)，每个可执行包均带该许可。所有应用使用 Ddd4j BOM 管理的 AgentScope 2.0.5。表中的标签标识移植来源。共享 Web 源码在四个模块各自编译，不要求安装上游项目或其他示例。
 
 | 上游示例 | 源码快照 | 保留与调整 |
 | --- | --- | --- |

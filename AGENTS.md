@@ -15,19 +15,19 @@
 
 以下调研基于 2026-12-15 的 [Spring AI 项目页](https://spring.io/projects/spring-ai/)、
 [2.1.0 发布说明](https://spring.io/blog/2026/11/20/spring-ai-2-1-0-GA-available-now/) 和
-[Spring AI Agent 公告](https://spring.io/blog/2026/12/03/spring-ai-agent-announcement/)，仓库基线为 `cbb0a01`。
+[Spring AI Agent 公告](https://spring.io/blog/2026/12/03/spring-ai-agent-announcement/)，最初调研基线为 `cbb0a01`，3.0.x 在 2026-12-16 继承 `2.0.x` 的 `ef8e961`。
 后续先核对当前分支的 POM、源码和测试。下文标注的候选方案、上游规划与待验证项均未自动纳入开发范围。
 
 | 范围 | 版本与维护决策 |
 | --- | --- |
 | `2.0.x` | Ddd4j AI 保持 2.0.x 坐标。当前 Spring AI 及 retry 为 2.1.0，Spring AI Alibaba Graph 为 2.1.0.1，MCP Java SDK 为 2.2.0，AgentScope Java 为 2.0.2。 |
-| `3.0.x` | 从验证过的 2.0.x 创建，保留同一基线。等待官方 Spring AI 3.x 发布后再评估迁移。分支名不代表已集成 3.x。 |
-| 构建与兼容 | 仓库使用 JDK 21、Maven 4 Wrapper、Boot 4.0.7、Framework 7.0.9。Spring AI 2.1 官方配套 Boot 4.2.x。当前组合仅有已测路径的兼容证据，父链升级需单独评估。 |
+| `3.0.x` | 项目版本 `3.0.x.20260630-SNAPSHOT`。沿用官方稳定版 Spring AI 2.1.0 与 Alibaba 2.1.0.1。MCP SDK 2.2.1、AgentScope 2.0.5、DashScope SDK 3.0.1、LangChain4j BOM 1.25.0。官方 Spring AI 3.x 发布后另行评估。 |
+| 构建与兼容 | 使用 JDK 21、Maven 4 Wrapper。3.0.x 按 Spring AI 2.1 适配 Boot 4.2.0 和 Framework 7.1.0。Ddd4j Boot 父链仍为 4.0.x，升级时同时核对继承的显式版本和实际类路径。 |
 | 官方孵化项目 | `org.springframework.experimental.ai:spring-ai-agent:0.8.0` 构建于 Spring AI 2.1 之上。官方计划在 2027 年 5 月随 3.0 合入，日期、包名与 API 仍可能变化。仓库尚未接入。 |
 
 [ddd4j-ai-dependencies](ddd4j-ai-dependencies/pom.xml) 统一管理第三方依赖，
 [ddd4j-ai-bom](ddd4j-ai-bom/pom.xml) 管理本仓库组件，[ddd4j-ai-parent](ddd4j-ai-parent/pom.xml) 继承前者并导入后者。
-升级时对照 [运行时对齐规格第 9 节](docs/superpowers/specs/2026-08-16-runtime-alignment-design.md)、
+升级时对照 [运行时对齐规格第 9、10 节](docs/superpowers/specs/2026-08-16-runtime-alignment-design.md)、
 [官方版本记录](https://github.com/spring-projects/spring-ai/releases) 和 [迁移说明](https://docs.spring.io/spring-ai/reference/upgrade-notes.html)。
 检查实际依赖树及可执行 JAR 中的模型实现。曾有旧 Alibaba Graph 序列化器引用旧版 ZhiPuAI 类，以及示例应用直接声明 test 范围的 `spring-ai-ollama` 导致运行时缺包的问题。
 
@@ -65,7 +65,7 @@ flowchart TD
 - **对话与记忆**。[ChatClientAdapter](ddd4j-ai-extensions/ddd4j-ai-extension-chat/src/main/java/io/ddd4j/ai/extension/chat/service/impl/ChatClientAdapter.java) 支持单轮、多轮及流式文本。带会话 ID 的调用先读历史，成功后成对写入。保留无记忆调用和失败时历史不变的行为。
 - **知识与路由**。[RagPipeline](ddd4j-ai-extensions/ddd4j-ai-extension-rag/src/main/java/io/ddd4j/ai/extension/rag/service/impl/RagPipeline.java) 组合 `TokenTextSplitter`、`VectorDbService`、重排与提示词。默认 `NoopReranker`。Router 的轮询、权重、延迟策略负责分配模型流量，基于内容的意图分类可另行评估。
 - **智能体与工作流**。[AgentService](ddd4j-ai-extensions/ddd4j-ai-extension-agent/src/main/java/io/ddd4j/ai/extension/agent/service/AgentService.java) 由 AgentScope 实现。[GraphFlowService](ddd4j-ai-extensions/ddd4j-ai-extension-flow/src/main/java/io/ddd4j/ai/extension/flow/service/impl/GraphFlowService.java) 将现有 DSL 编译为 Alibaba Graph。AGENT 节点缺少服务时返回失败，避免在 Reactor 非阻塞线程调用阻塞接口。
-- **Flow 的 LLM 节点**。2.0.x 的 DSL 不提供会话 ID，`llmAction` 使用单轮 `chat(prompt)`。保持多轮重载对有效 ID 和记忆服务的要求。用 `GraphFlowServiceTest` 和 `ChatClientAdapterTest` 分别验证无记忆单轮调用和带历史的多轮调用。
+- **Flow 的 LLM 节点**。当前 DSL 不提供会话 ID，`llmAction` 使用单轮 `chat(prompt)`。保持多轮重载对有效 ID 和记忆服务的要求。用 `GraphFlowServiceTest` 和 `ChatClientAdapterTest` 分别验证无记忆单轮调用和带历史的多轮调用。
 - **文档与语音**。`document`、`ocr` 处理 Tika、PDFBox 等输入。`asr`、`tts`、`sst` 分别覆盖 WhisperCpp、Edge TTS / DashScope、Azure Speech 等路径。检查 `TextDeltaTtsBridge` 时区分可播报文本、工具参数和内部事件，验证取消及降级不会重复播报。
 
 ## Spring AI 2.1 的接入要点
@@ -104,10 +104,10 @@ flowchart TD
 
 ### AgentScope 执行和四个智能体应用（2026-12-16）
 
-适用于 `2.0.x`。[Agent 组件设计](docs/superpowers/specs/2026-08-12-agent-component-design.md) 和 [运行指南](ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md) 分别记录执行契约、上游来源和复验步骤。
+适用于 `2.0.x` 和 `3.0.x`。[Agent 组件设计](docs/superpowers/specs/2026-08-12-agent-component-design.md) 和 [运行指南](ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md) 分别记录执行契约、上游来源和复验步骤。
 
 - **会话隔离**。四个服务入口传递 `RuntimeContext`。多轮调用方提供稳定会话 ID，缺失或空白时每次执行与订阅都生成独立 UUID。`AgentTask` 保留三参数入口，四参数入口的 `userId` 只从可信身份取得。禁止从 `variables`、请求正文或工具结果推导身份。计划派发按任务 ID 隔离，汇总按计划 ID 隔离。同一模型请求只订阅一次。
-- **状态边界**。默认内存状态不读写全局会话。AgentScope 2.0.2 的状态目录独立于工作区。临时任务显式使用 `InMemoryAgentStateStore`。四个本机单用户应用按应用名分开 `sessions/`、`runtime/` 和 `workspace/`。Paw 已批准的偏好属于本机用户，可跨会话读取。测试使用新临时目录，不能清理用户原有会话。
+- **状态边界**。默认内存状态不读写全局会话。AgentScope 2.0.x 的状态目录独立于工作区。临时任务显式使用 `InMemoryAgentStateStore`。四个本机单用户应用按应用名分开 `sessions/`、`runtime/` 和 `workspace/`。Paw 已批准的偏好属于本机用户，可跨会话读取。测试使用新临时目录，不能清理用户原有会话。
 - **模型配置**。优先复用业务 `Model`，自动装配使用 `ddd4j.ai.agent` 的 `model-name`、`base-url`、`api-key` 和 `stream`。无密钥只允许回环端点。运行包必须使用支持工具调用的真实模型。`LLM_MODEL_NAME` 必填，远端密钥由环境注入，禁止在示例、日志或文档中记录凭据。端点失败明确报错。`DemoChatModel` 只允许位于测试源。
 - **工具授权**。普通 `ToolCallback` 和原生 `AgentTool` 直接适配。`ddd4j.ai.agent.mcp-tools` 为空时不自动暴露 MCP。使用可选 MCP 扩展时，按固定应用身份授权完整名称，启动验证可用性和重名，调用时经 `McpToolProvider.invokeTool` 重新解析。身份变化的系统需按调用者隔离目录与执行上下文。保持下文原生 MCP 回调互斥。
 - **示例项目**。`ddd4j-ai-sample-agent` 只聚合 `-chat`、`-coding`、`-data`、`-paw` 四个独立应用。共享源码随各应用编译，保留改编标记、上游快照及许可。检查最终发给模型的工具清单。默认禁止通用 Shell、通用文件工具和未经批准的写入。保留 Coding 的独立评审、人工审批和隔离测试，Data 只用本地只读查询，Paw 只按获准的资料、技能和任务执行。
@@ -128,9 +128,9 @@ flowchart TD
 2.1 可同时使用 Legacy 与 2026-07-28 Modern 协议。Modern 无初始化握手和协议会话，支持按请求、共享及自定义客户端作用域。
 调用者身份或可见工具不同的场景，避免复用其他调用者的工具目录。协议作用域与业务对话 Session 分开管理。
 
-以下规则适用于 `2.0.x`。完整决策和验证矩阵见 [MCP 组件设计](docs/superpowers/specs/2026-08-12-mcp-component-design.md)。
+以下规则适用于 `2.0.x` 和 `3.0.x`。完整决策和验证矩阵见 [MCP 组件设计](docs/superpowers/specs/2026-08-12-mcp-component-design.md)。
 
-- **依赖边界**。AgentScope 2.0.2 需要 victools 4.38.0 的 Jackson 2 签名，Spring AI 2.1.0 原生 MCP 回调需要 victools 5 的 Jackson 3 签名。共享 BOM 在仅使用 MCP 时仍可能选中 4.38.0。不要全局覆盖 victools 版本或仅以 AgentScope Bean 是否创建判断兼容性。
+- **依赖边界**。AgentScope 2.0.5 需要 victools 4.38.0 的 Jackson 2 签名，Spring AI 2.1.0 原生 MCP 回调需要 victools 5 的 Jackson 3 签名。共享 BOM 在仅使用 MCP 时仍可能选中 4.38.0。不要全局覆盖 victools 版本或仅以 AgentScope Bean 是否创建判断兼容性。
 - **装配边界**。[McpToolCallbackImportFilter](ddd4j-ai-extensions/ddd4j-ai-extension-mcp/src/main/java/io/ddd4j/ai/extension/mcp/autoconfigure/McpToolCallbackImportFilter.java) 由 `META-INF/spring.factories` 注册。检测到 AgentScope 的 Schema 工具类或原生回调缺少所需的 victools 接口时，只排除 Spring AI 的 `McpToolCallbackAutoConfiguration`。保留客户端、业务 `ToolCallback`、自定义 `ToolCallbackProvider`、AgentScope 和 Flow。直接导入配置类或手工创建原生回调会绕过 Boot 导入过滤。
 - **开关独立**。`spring.ai.mcp.client.enabled=false` 关闭客户端和两条自动装配路径。`spring.ai.mcp.client.toolcallback.enabled=false` 只关原生回调，设为 true 也不能绕过兼容性检查。`ddd4j.ai.mcp.enabled=false` 只关 Ddd4j 默认端口。需要彻底停用工具的应用应检查自己的 Bean 和客户端配置。
 - **调用与权限**。[McpAutoConfiguration](ddd4j-ai-extensions/ddd4j-ai-extension-mcp/src/main/java/io/ddd4j/ai/extension/mcp/autoconfigure/McpAutoConfiguration.java) 可接收 Starter 的类型化列表与独立客户端 Bean。仅配置 Legacy 过滤器时，Modern 连接须另配 `McpModernToolFilter`，缺失即启动失败。[SpringAiMcpToolProvider](ddd4j-ai-extensions/ddd4j-ai-extension-mcp/src/main/java/io/ddd4j/ai/extension/mcp/service/impl/SpringAiMcpToolProvider.java) 使用 SDK 的输入 Schema，执行前重新解析调用者和工具可见性。同步端口需在允许阻塞的线程上使用。
