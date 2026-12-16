@@ -180,5 +180,8 @@ flowchart LR
 - Spring AI 2.1.0 的模型自动装配直接依赖 Boot 4.2.0，AI 工程统一 Boot BOM、插件与启动器，并核实 Framework 7.1.0。
 - MCP Java SDK、AgentScope、DashScope SDK 和 LangChain4j BOM 分别校验稳定版本。不得引入预发布版，
   不更改 Ddd4j 父链、跨进程回调互斥、会话隔离或测试门禁。
+- 扫描可执行 JAR，要求 Kotlin JVM 标准库和反射、OpenTelemetry 稳定版 API 和 SDK 及导出器、Micrometer 指标组件、
+  Reactor Netty 核心和 HTTP 分别同版。以本地端点验证 OpenAI 兼容路由和图像请求，并用 `prometheus,langfuse`
+  联合配置验证 OTLP 上报。默认配置仍应禁止上报。
 - 核对 Maven 实际解析、可执行 JAR、MCP 两条调用路径、四个智能体、Flow 和实时语音测试。
   核验两个远端的提交以及 `2.0.x` 是 `3.0.x` 的祖先。

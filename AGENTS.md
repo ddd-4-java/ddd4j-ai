@@ -29,7 +29,8 @@
 [ddd4j-ai-bom](ddd4j-ai-bom/pom.xml) 管理本仓库组件，[ddd4j-ai-parent](ddd4j-ai-parent/pom.xml) 继承前者并导入后者。
 升级时对照 [运行时对齐规格第 9、10 节](docs/superpowers/specs/2026-08-16-runtime-alignment-design.md)、
 [官方版本记录](https://github.com/spring-projects/spring-ai/releases) 和 [迁移说明](https://docs.spring.io/spring-ai/reference/upgrade-notes.html)。
-检查实际依赖树及可执行 JAR 中的模型实现。曾有旧 Alibaba Graph 序列化器引用旧版 ZhiPuAI 类，以及示例应用直接声明 test 范围的 `spring-ai-ollama` 导致运行时缺包的问题。
+检查实际依赖树及可执行 JAR 中的模型实现。`3.0.x` 打包后用 `scripts/verify_samples.py` 检查 Kotlin JVM、OpenTelemetry、Micrometer、Reactor Netty 各自的版本一致性，覆盖 OpenAI 兼容路由、图像请求和启用 Langfuse 的观测示例。
+曾有旧 Alibaba Graph 序列化器引用旧版 ZhiPuAI 类，以及示例应用直接声明 test 范围的 `spring-ai-ollama` 导致运行时缺包的问题。
 
 ## 当前架构与执行路径
 

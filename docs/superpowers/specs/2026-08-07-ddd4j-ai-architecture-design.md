@@ -227,6 +227,10 @@ SDK。其余组件（chat、rag、agent 等）按相同分层约定逐步填充 
 | DashScope SDK                        | 3.0.1                   | `dashscope-sdk-java.version`       |
 | Spring Boot                          | 4.2.0                   | `spring-boot.version`              |
 | Spring Framework                     | 7.1.0                   | `spring-framework.version`         |
+| Kotlin JVM 标准库与反射              | 2.4.21                  | `kotlin-stdlib.version`           |
+| OpenTelemetry API、SDK 与 OTLP       | 1.68.0                  | `opentelemetry.version`           |
+| Micrometer 指标与观测                | 1.18.0                  | `micrometer.version`              |
+| Reactor Netty Core 与 HTTP            | 1.4.0                   | `reactor-netty.version`           |
 | Microsoft Speech SDK                 | 1.51.1                  | `microsoft-speech-sdk.version`    |
 | WhisperCpp                           | 1.4.0                   | `whispercpp.version`              |
 | tts-edge-java                        | 1.3.3                   | `tts-edge-java.version`           |

@@ -47,6 +47,21 @@ def check_layout():
     return sorted((expected - {parent.name, mcp.name}) | children | members)
 
 
+def check_runtime_versions(module, libs):
+    # 父 BOM 的显式版本可能覆盖 Boot 管理的部分制品。检查最终 JAR，避免只在启用某个功能时才发现缺类。
+    families = {
+        "Kotlin JVM": r"kotlin-(?:stdlib(?:-jdk[78])?|reflect)",
+        "OpenTelemetry": r"opentelemetry-(?:api|context|common|sdk(?:-\w+)?|exporter-[a-z-]+)",
+        "Micrometer": r"micrometer-(?:commons|core|observation|jakarta9|registry-prometheus)",
+        "Reactor Netty": r"reactor-netty-(?:core|http)",
+    }
+    for family, pattern in families.items():
+        artifact = re.compile(pattern + r"-(\d.+)\.jar")
+        versions = {match[1] for lib in libs if (match := artifact.fullmatch(lib))}
+        if len(versions) > 1:
+            raise AssertionError(f"{module} 的 {family} 版本不一致 {sorted(versions)}")
+
+
 def check_jar(module):
     home = SAMPLES / "ddd4j-ai-sample-agent" if module.startswith("ddd4j-ai-sample-agent-") else SAMPLES
     if module.startswith("ddd4j-ai-sample-mcp-"):
@@ -56,6 +71,7 @@ def check_jar(module):
         if b"Start-Class:" not in archive.read("META-INF/MANIFEST.MF"):
             raise AssertionError(f"{jar} 缺少启动入口")
         libs = [Path(f).name for f in archive.namelist() if f.startswith("BOOT-INF/lib/")]
+        check_runtime_versions(module, libs)
         scenario = module.removeprefix("ddd4j-ai-sample-")
         component = "mcp" if scenario in ("mcp-client", "mcp-agent") else scenario
         if component in BASIC and not any(f.startswith(f"ddd4j-ai-extension-{component}-") for f in libs):
