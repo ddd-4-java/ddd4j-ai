@@ -1,6 +1,7 @@
 package io.ddd4j.ai.extension.ocr.service.impl;
 
 import io.ddd4j.ai.extension.ocr.service.OcrService;
+import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.HttpHeaders;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.AutoDetectParser;
@@ -55,7 +56,7 @@ public class TikaOcrService implements OcrService {
             parseContext.set(TesseractOCRConfig.class, config);
             parseContext.set(TesseractOCRParser.class, new TesseractOCRParser());
         }
-        new AutoDetectParser().parse(input, handler, metadata, parseContext);
+        new AutoDetectParser().parse(TikaInputStream.get(input), handler, metadata, parseContext);
         return handler.toString();
     }
 

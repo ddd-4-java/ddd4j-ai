@@ -50,6 +50,24 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Apache Tika 3.3.2 钉版置顶，防止上游 BOM 引入 Tika 4.x 造成 API 不兼容 -->
+            <dependency>
+                <groupId>org.apache.tika</groupId>
+                <artifactId>tika-bom</artifactId>
+                <version>${tika.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tika</groupId>
+                <artifactId>tika-core</artifactId>
+                <version>${tika.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.tika</groupId>
+                <artifactId>tika-parsers-standard-package</artifactId>
+                <version>${tika.version}</version>
+            </dependency>
             <!-- Testcontainers 家族基线钉版 1.21.4：BOM import 置于本 pom 最前，
                  压过下方 spring-boot-dependencies:3.4.13 所带 testcontainers-bom:1.20.6；
                  同时以下方直接条目覆盖父链继承的散条目，保证核心与各模块同版。
