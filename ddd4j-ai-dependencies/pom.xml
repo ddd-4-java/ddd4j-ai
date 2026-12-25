@@ -37,10 +37,44 @@
         <langchain4j.version>1.19.0</langchain4j.version>
         <agentscope-java.version>2.0.2</agentscope-java.version>
         <whispercpp.version>1.4.0</whispercpp.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <!-- Testcontainers 1.21.4 基线对齐，兼容 org.testcontainers:ollama 等 1.x 坐标 -->
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>junit-jupiter</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>mysql</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>ollama</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
             <!-- 0. Jackson 版本治理（项目规范）：2.0.x 线基于 Jackson 3（tools.jackson），
                  import tools.jackson:jackson-bom；dependencies 直接使用组件不写版本号。 -->
             <dependency>
