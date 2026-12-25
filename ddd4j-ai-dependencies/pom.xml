@@ -36,10 +36,44 @@
         <langchain4j.version>1.19.0</langchain4j.version>
         <agentscope-java.version>2.0.2</agentscope-java.version>
         <whispercpp.version>1.4.0</whispercpp.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <!-- Testcontainers 1.21.4 基线对齐，兼容 org.testcontainers:ollama 等 1.x 坐标 -->
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>junit-jupiter</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>mysql</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>ollama</artifactId>
+                <version>${testcontainers.version}</version>
+            </dependency>
             <!-- 0. Spring Boot 4 / Framework 7 基线前置对齐：上游 ddd4j-dependencies import 的
                  micronaut-platform（4.10，Boot 3.5/FW 6.2 系）携带 spring-boot-* 3.5.x 与
                  spring-* 6.2.x 管理条目，会压过 boot 4.0.x 线的基线（实测 starter-webmvc:4.0.5
