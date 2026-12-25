@@ -1,6 +1,6 @@
 # Ddd4j AI 示例
 
-这里有 17 个独立能力示例、4 个智能体应用、4 个 MCP 应用、1 个综合示例和 1 个 Ollama Web 应用，共 27 个可执行项目。每个可执行项目有独立启动类，示例之间没有制品依赖。samples、agent、mcp 三个聚合 POM 负责按需构建，示例不安装、不发布。
+这里有 17 个独立能力示例、5 个智能体应用、4 个 MCP 应用、1 个综合示例和 1 个 Ollama Web 应用，共 28 个可执行项目。每个可执行项目有独立启动类，示例之间没有制品依赖。samples、agent、mcp 三个聚合 POM 负责按需构建，示例不安装、不发布。
 
 ## 第一次运行
 
@@ -14,7 +14,7 @@ app=ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-chat
 java -jar "$app/target/ddd4j-ai-sample-agent-chat.jar"
 ```
 
-打开 [订单与配送助手](http://127.0.0.1:18081/)，输入“查一下订单 DDD20260001 的物流和发货时效”。在执行记录中核对订单、物流号和仓库规则。Coding、Data、Paw 分别提供代码修复、数据分析和个人助理。其他模型服务、工作区和真实推理验收见[配置与运行说明](ddd4j-ai-sample-agent/README.md)。
+打开 [订单与配送助手](http://127.0.0.1:18081/)，输入“查一下订单 DDD20260001 的物流和发货时效”。在执行记录中核对订单、物流号和仓库规则。Coding、Data、Paw 分别提供代码修复、数据分析和个人助理。[Training](ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-training/README.md) 复用订单工具，完成从合成案例回放到 LoRA 训练与对比评测。其他模型服务、工作区和真实推理验收见[配置与运行说明](ddd4j-ai-sample-agent/README.md)。
 
 ## 按目标选项目
 
@@ -24,7 +24,7 @@ java -jar "$app/target/ddd4j-ai-sample-agent-chat.jar"
 
 | 项目后缀 | 演示内容 | 运行条件 |
 | --- | --- | --- |
-| [agent](ddd4j-ai-sample-agent/README.md) | Chat、Coding、Data、Paw 四个应用 | 支持工具调用的真实模型，应用代码补丁还需 Docker |
+| [agent](ddd4j-ai-sample-agent/README.md) | Chat、Coding、Data、Paw、Training 五个应用 | 支持工具调用的真实模型，应用代码补丁还需 Docker |
 | [asr](ddd4j-ai-sample-asr/README.md) | 本地语音转写 | 预处理离线，转写另需 Whisper.cpp |
 | [chat](ddd4j-ai-sample-chat/README.md) | 普通、流式与会话对话 | Ollama 对话模型 |
 | [document](ddd4j-ai-sample-document/README.md) | 文档解析、表格和分段 | 本地解析，无需模型 |
@@ -50,7 +50,7 @@ java -jar "$app/target/ddd4j-ai-sample-agent-chat.jar"
 
 ## 连接 Ollama
 
-以下配置适用于单组件、综合示例及 Ollama Web 应用。四个智能体使用各自的 OpenAI 兼容配置。按需准备模型。默认端点为 `http://localhost:11434`，通过 `OLLAMA_BASE_URL` 可指向其他服务。示例会将输入发给该端点，包括所选的文档内容。请使用非敏感测试资料。
+以下配置适用于单组件、综合示例及 Ollama Web 应用。五个智能体使用各自的 OpenAI 兼容配置。按需准备模型。默认端点为 `http://localhost:11434`，通过 `OLLAMA_BASE_URL` 可指向其他服务。示例会将输入发给该端点，包括所选的文档内容。请使用非敏感测试资料。
 
 ```sh
 ollama pull qwen2.5:0.5b
@@ -61,7 +61,7 @@ java -jar ddd4j-ai-samples/ddd4j-ai-sample-integrated/target/ddd4j-ai-sample-int
 
 ## 验证示例
 
-在仓库根目录构建所有示例并只选择示例契约测试，再用 Python 3.9 或以上版本检查 27 个 JAR 的依赖、启动入口与进程行为。单独选择一个项目时，将 `-pl` 的值换成 `:ddd4j-ai-sample-场景名`。
+在仓库根目录构建所有示例并只选择示例契约测试，再用 Python 3.9 或以上版本检查 28 个 JAR 的依赖、启动入口与进程行为。单独选择一个项目时，将 `-pl` 的值换成 `:ddd4j-ai-sample-场景名`。
 
 ```sh
 ./mvnw -pl :ddd4j-ai-samples -am -DskipTests=false \

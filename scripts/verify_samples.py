@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = ROOT / "ddd4j-ai-samples"
 MCP = ("server", "client", "agent", "native")
 EXTRA = "image observation prompt tools vision".split()
-AGENTS = ("chat", "coding", "data", "paw")
+AGENTS = ("chat", "coding", "data", "paw", "training")
 BASIC = "asr chat document embedding flow mcp memory ocr rag router sst tts vectordb".split()
 
 
@@ -39,7 +39,7 @@ def check_layout():
     parent = SAMPLES / "ddd4j-ai-sample-agent"
     children = {"ddd4j-ai-sample-agent-" + name for name in AGENTS}
     if projects(parent) != children:
-        raise AssertionError("需要四个独立智能体应用")
+        raise AssertionError("需要五个独立智能体应用")
     mcp = SAMPLES / "ddd4j-ai-sample-mcp"
     members = {"ddd4j-ai-sample-mcp-" + item for item in MCP}
     if projects(mcp) != members:
@@ -218,6 +218,8 @@ def verify_web(jar, workspace, server, url):
 
 
 if __name__ == "__main__":
+    training = SAMPLES / "ddd4j-ai-sample-agent" / "ddd4j-ai-sample-agent-training" / "training"
+    subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", str(training)], check=True)
     jars = {name.removeprefix("ddd4j-ai-sample-"): check_jar(name) for name in check_layout()}
     print(f"已检查 {len(jars)} 个独立可执行 JAR", flush=True)
     with tempfile.TemporaryDirectory() as workspace:

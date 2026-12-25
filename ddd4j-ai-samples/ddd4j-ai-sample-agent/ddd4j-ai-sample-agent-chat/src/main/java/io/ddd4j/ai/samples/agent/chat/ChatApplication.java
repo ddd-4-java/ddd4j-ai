@@ -20,6 +20,7 @@ import io.agentscope.core.tool.Toolkit;
 import io.ddd4j.ai.samples.agent.web.Assistant;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Import;
 
 import io.ddd4j.ai.samples.agent.hotel.HotelRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,7 @@ import org.springframework.beans.factory.annotation.Value;
 import java.io.IOException;
 import java.util.List;
 
+@Import(OrderTools.class)
 @SpringBootApplication(scanBasePackages = "io.ddd4j.ai.samples.agent", proxyBeanMethods = false)
 class ChatApplication implements Assistant {
 
@@ -63,7 +65,7 @@ class ChatApplication implements Assistant {
                     + "追问只补充本轮字段，沿用前面的条件，用户明确重查时才重置。比较时调用 compare_hotels。"
                     + "未知价格不能当免费。按编号、价格、评分、设施解释推荐，空结果时询问用户要放宽哪个条件，不能虚构库存或距离。";
         }
-        return "协助顾客查询订单和发货规则。只有订单号时先调用 query_order，再按返回的物流号和仓库分别查询物流与时效。所有工具都只读。用户没有提供必要的订单号时请先追问。没有证据时不要承诺送达日期。";
+        return OrderTools.INSTRUCTIONS;
     }
 
     @Override

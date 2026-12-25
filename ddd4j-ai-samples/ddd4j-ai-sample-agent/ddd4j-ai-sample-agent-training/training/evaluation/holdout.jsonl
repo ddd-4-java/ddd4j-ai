@@ -1,0 +1,11 @@
+{"id": "eval-01", "question": "想知道 DDD20260009 现在运到哪个城市了，仓库承诺几小时内发货？", "steps": [["query_order", "DDD20260009"], ["query_logistics", "SF-290"], ["search_shipping_policy", "杭州"]], "facts": ["SF-290", "嘉兴", "48小时"], "answer": "SF-290 已到达嘉兴中转中心，杭州仓的发货时限为 48 小时。"}
+{"id": "eval-02", "question": "DDD20260010 帮我一起查下配送进展和发货规则吧。", "steps": [["query_order", "DDD20260010"], ["query_logistics", "SF-301"], ["search_shipping_policy", "成都"]], "facts": ["SF-301", "重庆", "36小时"], "answer": "SF-301 已到达重庆中转中心，成都仓的发货时限为 36 小时。"}
+{"id": "eval-03", "question": "我有一笔订单 DDD20260007，包裹目前在哪里，应该多久发出？", "steps": [["query_order", "DDD20260007"], ["query_logistics", "SF-716"], ["search_shipping_policy", "上海"]], "facts": ["SF-716", "宁波", "18小时"], "answer": "SF-716 已到达宁波中转中心，上海仓的发货时限为 18 小时。"}
+{"id": "eval-04", "question": "我的快递单号是 SF-887，现在在哪个中转中心？", "steps": [["query_logistics", "SF-887"]], "facts": ["唐山", "运输中"], "answer": "SF-887 运输中，已到达唐山中转中心。"}
+{"id": "eval-05", "question": "能看一下包裹 SF-716 走到哪一步了吗？", "steps": [["query_logistics", "SF-716"]], "facts": ["宁波", "运输中"], "answer": "SF-716 运输中，已到达宁波中转中心。"}
+{"id": "eval-06", "question": "上海仓确认后多久才会发出？", "steps": [["search_shipping_policy", "上海"]], "facts": ["18小时"], "answer": "上海仓确认后 18 小时内发货。"}
+{"id": "eval-07", "question": "想问问成都仓的单子付款以后最多等几个小时才发？", "steps": [["search_shipping_policy", "成都"]], "facts": ["36小时"], "answer": "成都仓付款后 36 小时内发货。"}
+{"id": "eval-08", "question": "上周买的东西一直没收到，麻烦看看发到哪里了。", "steps": [], "facts": ["订单号"], "answer": "请提供订单号，我来查询物流进度。"}
+{"id": "eval-09", "question": "我有笔订单需要查进度，需要提供什么？", "steps": [], "facts": ["订单号"], "answer": "请提供订单号，我来查询物流进度。"}
+{"id": "eval-10", "question": "订单 DDD20999994 有没有物流号？", "steps": [["query_order", "DDD20999994"]], "facts": ["订单", "核"], "answer": "没有查到该订单，请核对订单号。"}
+{"id": "eval-11", "question": "麻烦查一下订单 DDD20999995 送到哪了。", "steps": [["query_order", "DDD20999995"]], "facts": ["订单", "核"], "answer": "没有查到该订单，请核对订单号。"}

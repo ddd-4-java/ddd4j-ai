@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>客服质检台 · DDD4J AI</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/desk.css" />
+    <script defer src="/desk.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M3 9 18 1l15 8-15 8z" fill="#0a7768" />
+          <path d="M3 15l15 8 15-8v6l-15 8-15-8z" fill="#22a187" />
+          <path d="m3 25 8 4-8 6z" fill="#0a7768" />
+        </svg>
+        <strong>客服质检台</strong><span>DDD4J AI</span>
+      </div>
+      <nav aria-label="工作区">
+        <button data-view="review" class="active"><i data-icon="check"></i>会话质检</button>
+        <button data-view="versions"><i data-icon="stack"></i>数据集版本</button>
+        <button data-view="evaluation"><i data-icon="chart"></i>模型评测</button>
+      </nav>
+      <div class="local">
+        <span></span>本机工作区<button id="refresh" aria-label="刷新工作区" title="刷新工作区">
+          <i data-icon="refresh"></i>
+        </button>
+      </div>
+    </header>
+    <div id="warning" role="alert" hidden></div>
+    <main id="review" data-pane="conversation">
+      <div class="mobile" aria-label="会话分栏">
+        <button data-pane="queue">队列</button>
+        <button data-pane="conversation">会话</button>
+        <button data-pane="editor">标注</button>
+      </div>
+      <aside class="queue">
+        <div class="queue-head">
+          <div class="row">
+            <h2>会话队列 <span id="count" class="count"></span></h2>
+            <select id="grade" aria-label="按等级筛选">
+              <option value="">全部等级</option>
+              <option>S</option>
+              <option>A</option>
+              <option>B</option>
+              <option>C</option>
+              <option>D</option>
+            </select>
+          </div>
+          <label class="search"
+            ><i data-icon="search"></i
+            ><input type="search" id="search" placeholder="搜索会话、意图或编号" aria-label="搜索会话"
+          /></label>
+          <div id="filters" class="segments" aria-label="按处理状态筛选"></div>
+        </div>
+        <div id="list" aria-label="会话列表"></div>
+        <div class="queue-foot">
+          <div class="row"><span>复核进度</span><b id="progress-text"></b></div>
+          <progress id="progress" aria-label="复核进度"></progress>
+        </div>
+      </aside>
+      <section class="conversation">
+        <div class="heading row">
+          <div>
+            <h2>脱敏预览 <span id="current" class="number"></span></h2>
+            <div class="meta" id="meta"></div>
+          </div>
+          <div class="arrows">
+            <button id="prev" aria-label="上一条"><i data-icon="left"></i></button>
+            <button id="next" aria-label="下一条"><i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div class="thread" id="thread">
+          <div class="privacy"><i data-icon="shield"></i>仅展示脱敏内容 · 原始标识已隐藏</div>
+          <div id="messages"></div>
+        </div>
+        <div class="evidence">
+          <div class="row">
+            <h3><i data-icon="book"></i>示范回答预览</h3>
+            <span>沙箱台账</span>
+          </div>
+          <div id="tools" class="tools"></div>
+          <p id="answer" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="editor">
+        <div class="heading row">
+          <h2>标注与质检</h2>
+          <span id="decision"></span>
+        </div>
+        <div class="fields">
+          <div class="grade-info">
+            <div><span id="level"></span><strong id="quality"></strong></div>
+            <p id="reasons"></p>
+          </div>
+          <fieldset id="labels">
+            <div class="pair">
+              <label>业务意图<select id="intent"></select></label>
+              <label>答复风格<select id="style"></select></label>
+            </div>
+            <label
+              >用户问法<textarea id="question" rows="3" maxlength="240" spellcheck="false"></textarea>
+            </label>
+            <div class="row">
+              <h3>优质回答改写</h3>
+              <div class="row">
+                <button id="mode" class="link">手动改写</button
+                ><button id="reset" class="link">还原措辞</button>
+              </div>
+            </div>
+            <div class="phrases" id="phrases">
+              <label>开场<select id="opening"></select></label>
+              <label>事实<select id="structure"></select></label>
+              <label>结尾<select id="closing"></select></label>
+            </div>
+            <div id="manual" hidden>
+              <textarea
+                id="rewrite"
+                maxlength="120"
+                rows="3"
+                aria-label="手动改写回答"
+                spellcheck="false"
+              ></textarea>
+              <p class="hint">
+                保留事实占位符，仅填写服务用语。示例「您好！感谢您的耐心等待。【事实】如有疑问，请随时联系我。」
+              </p>
+            </div>
+            <p class="hint">可调整措辞与事实顺序。订单状态、物流和时限由工具提供。</p>
+          </fieldset>
+          <h3>错误归因 <small>可多选</small></h3>
+          <div id="causes"></div>
+          <p id="rule" class="hint"></p>
+        </div>
+        <div class="actions">
+          <p id="problem" role="alert" hidden></p>
+          <div class="row">
+            <button id="pending" class="plain">存为待审</button>
+            <button id="reject" class="plain danger">拒绝</button>
+            <button id="approve" class="primary"><i data-icon="tick"></i>通过质检</button>
+            <button id="attribute" class="primary" hidden>保存归因</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <main id="versions" class="report" hidden>
+      <div class="page-title row">
+        <div>
+          <h1>数据集版本</h1>
+          <p id="cutoff"></p>
+        </div>
+        <button id="publish" class="primary"><i data-icon="plus"></i>发布新版本</button>
+      </div>
+      <div class="metrics" id="batch"></div>
+      <div id="releases"></div>
+      <div id="version-info"></div>
+    </main>
+    <main id="evaluation" class="report" hidden>
+      <div class="row page-title">
+        <div>
+          <h1>模型评测</h1>
+          <p>同一留出集 · 依据两份执行轨迹重新计分</p>
+        </div>
+        <div id="pick-runs">
+          <label>对照<select id="reference" aria-label="选择对照模型"></select></label>
+          <label>本次<select id="run" aria-label="选择评测记录"></select></label>
+        </div>
+      </div>
+      <div id="comparison"></div>
+    </main>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="row">
+        <button id="cancel" class="plain">取消</button><button id="commit" class="primary">确认发布</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

@@ -11,12 +11,13 @@
 
     <artifactId>ddd4j-ai-sample-agent</artifactId>
     <packaging>pom</packaging>
-    <description>四个可独立运行的 AgentScope 智能体应用</description>
+    <description>五个可独立运行的 AgentScope 智能体应用</description>
     <subprojects>
         <subproject>ddd4j-ai-sample-agent-chat</subproject>
         <subproject>ddd4j-ai-sample-agent-coding</subproject>
         <subproject>ddd4j-ai-sample-agent-data</subproject>
         <subproject>ddd4j-ai-sample-agent-paw</subproject>
+        <subproject>ddd4j-ai-sample-agent-training</subproject>
     </subprojects>
 
     <dependencyManagement>
@@ -45,7 +46,7 @@
         </dependency>
     </dependencies>
 
-    <!-- 只共享上游 Chat 改编的浏览器与会话传输代码，不产生运行时公共制品。 -->
+    <!-- 共享浏览器、会话传输和订单工具源码。仅 Chat 和 Training 显式注册订单工具。 -->
     <build>
         <resources>
             <resource><directory>src/main/resources</directory></resource>

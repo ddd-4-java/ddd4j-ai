@@ -1,0 +1,23 @@
+{"id": "train-01", "question": "订单 DDD20260001 的物流到哪了？仓库多久发货？", "steps": [["query_order", "DDD20260001"], ["query_logistics", "SF-217"], ["search_shipping_policy", "杭州"]], "facts": ["SF-217", "南京", "48小时"], "answer": "SF-217 已到达南京中转中心，杭州仓的发货时限为 48 小时。"}
+{"id": "train-02", "question": "帮我查 DDD20260003 的运输进度和发货时效。", "steps": [["query_order", "DDD20260003"], ["query_logistics", "SF-328"], ["search_shipping_policy", "成都"]], "facts": ["SF-328", "武汉", "36小时"], "answer": "SF-328 已到达武汉中转中心，成都仓的发货时限为 36 小时。"}
+{"id": "train-03", "question": "请核对 DDD20260004 的物流单号、当前位置与发货规则。", "steps": [["query_order", "DDD20260004"], ["query_logistics", "SF-439"], ["search_shipping_policy", "苏州"]], "facts": ["SF-439", "南通", "12小时"], "answer": "SF-439 已到达南通中转中心，苏州仓的发货时限为 12 小时。"}
+{"id": "train-04", "question": "我买的 DDD20260005 到哪里了，发货时限也说一下。", "steps": [["query_order", "DDD20260005"], ["query_logistics", "SF-548"], ["search_shipping_policy", "杭州"]], "facts": ["SF-548", "扬州", "48小时"], "answer": "SF-548 已到达扬州中转中心，杭州仓的发货时限为 48 小时。"}
+{"id": "train-05", "question": "麻烦看订单 DDD20260006 的物流、仓库和交寄时限。", "steps": [["query_order", "DDD20260006"], ["query_logistics", "SF-669"], ["search_shipping_policy", "广州"]], "facts": ["SF-669", "长沙", "72小时"], "answer": "SF-669 已到达长沙中转中心，广州仓的发货时限为 72 小时。"}
+{"id": "train-06", "question": "订单 DDD20260002 的物流和发货时效是什么？", "steps": [["query_order", "DDD20260002"], ["search_shipping_policy", "北京"]], "facts": ["未发货", "24小时"], "answer": "该订单预售未发货，暂无物流号。北京仓从页面标注的到货日期起算，24 小时内交寄。"}
+{"id": "train-07", "question": "查物流单 SF-217 到哪了？", "steps": [["query_logistics", "SF-217"]], "facts": ["南京", "运输中"], "answer": "SF-217 运输中，已到达南京中转中心。"}
+{"id": "train-08", "question": "帮忙跟进运单 SF-328 的最新物流。", "steps": [["query_logistics", "SF-328"]], "facts": ["武汉", "运输中"], "answer": "SF-328 运输中，已到达武汉中转中心。"}
+{"id": "train-09", "question": "SF-439 到达哪里了？", "steps": [["query_logistics", "SF-439"]], "facts": ["南通", "运输中"], "answer": "SF-439 运输中，已到达南通中转中心。"}
+{"id": "train-10", "question": "物流号 SF-548，我想知道运输进度。", "steps": [["query_logistics", "SF-548"]], "facts": ["扬州", "运输中"], "answer": "SF-548 运输中，已到达扬州中转中心。"}
+{"id": "train-11", "question": "查一下 SF-669 的配送状态。", "steps": [["query_logistics", "SF-669"]], "facts": ["长沙", "运输中"], "answer": "SF-669 运输中，已到达长沙中转中心。"}
+{"id": "train-12", "question": "杭州仓什么时候发货？", "steps": [["search_shipping_policy", "杭州"]], "facts": ["48小时"], "answer": "杭州仓现货付款后 48 小时内发货。"}
+{"id": "train-13", "question": "广州仓一般几小时发出快递？", "steps": [["search_shipping_policy", "广州"]], "facts": ["72小时"], "answer": "广州仓付款后 72 小时内发货。"}
+{"id": "train-14", "question": "查成都仓的发货政策。", "steps": [["search_shipping_policy", "成都"]], "facts": ["36小时"], "answer": "成都仓付款后 36 小时内发货。"}
+{"id": "train-15", "question": "苏州仓发货时限是多少？", "steps": [["search_shipping_policy", "苏州"]], "facts": ["12小时"], "answer": "苏州仓下单后 12 小时内发货。"}
+{"id": "train-16", "question": "北京仓预售货物怎么计算交寄时间？", "steps": [["search_shipping_policy", "北京"]], "facts": ["24小时"], "answer": "北京仓预售商品按页面标注的到货日期起算，24 小时内交寄。"}
+{"id": "train-17", "question": "帮我查一下我的订单。", "steps": [], "facts": ["订单号"], "answer": "请提供订单号，我来查询物流进度。"}
+{"id": "train-18", "question": "我的包裹何时到啊？", "steps": [], "facts": ["订单号"], "answer": "请提供订单号，我来查询物流进度。"}
+{"id": "train-19", "question": "订单物流帮我看看。", "steps": [], "facts": ["订单号"], "answer": "请提供订单号，我来查询物流进度。"}
+{"id": "train-20", "question": "我想知道我买的商品发货了吗？", "steps": [], "facts": ["订单号"], "answer": "请提供订单号，我来查询物流进度。"}
+{"id": "train-21", "question": "帮我查查 DDD20999991 的物流。", "steps": [["query_order", "DDD20999991"]], "facts": ["订单", "核"], "answer": "没有查到该订单，请核对订单号。"}
+{"id": "train-22", "question": "DDD20999992 发货了没有？", "steps": [["query_order", "DDD20999992"]], "facts": ["订单", "核"], "answer": "没有查到该订单，请核对订单号。"}
+{"id": "train-23", "question": "我这单 DDD20999993 是什么进度？", "steps": [["query_order", "DDD20999993"]], "facts": ["订单", "核"], "answer": "没有查到该订单，请核对订单号。"}

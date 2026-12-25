@@ -126,7 +126,7 @@ azure:
 
 #### 0. 按场景运行示例
 
-[示例目录](./ddd4j-ai-samples/README.md) 有 27 个可执行项目，包括 17 个独立能力示例、[四个 MCP 进程](./ddd4j-ai-samples/ddd4j-ai-sample-mcp/README.md)、[四个独立智能体](./ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md)、[17 个综合场景](./ddd4j-ai-samples/ddd4j-ai-sample-integrated/README.md)所在的命令行项目和 Ollama Web 应用。用 JDK 21 在仓库根目录构建 Chat。以下命令假设本机 Ollama 已启动。
+[示例目录](./ddd4j-ai-samples/README.md) 有 28 个可执行项目，包括 17 个独立能力示例、[四个 MCP 进程](./ddd4j-ai-samples/ddd4j-ai-sample-mcp/README.md)、[五个独立智能体](./ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md)、[17 个综合场景](./ddd4j-ai-samples/ddd4j-ai-sample-integrated/README.md)所在的命令行项目和 Ollama Web 应用。用 JDK 21 在仓库根目录构建 Chat。以下命令假设本机 Ollama 已启动。
 
 ```sh
 ollama pull qwen3:4b-instruct

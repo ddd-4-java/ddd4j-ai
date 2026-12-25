@@ -103,20 +103,30 @@ flowchart TD
 - [人工确认](https://docs.spring.io/spring-ai/reference/api/tools/tool-call-confirmation.html) 支持 `@Tool(requiresConfirmation = true)`、工具名称和参数策略。一条模型回复中任一工具需确认时，整批暂停。应用保存可信的原始请求与回复，校验审批人，为每个调用收集允许或拒绝决定，再恢复执行。验证过期、拒绝、重复确认、重启恢复和调用次数上限。
 - **现有两条直接调用路径**。[SpringAiToolkitBuilder](ddd4j-ai-extensions/ddd4j-ai-extension-agent/src/main/java/io/ddd4j/ai/extension/agent/agent/SpringAiToolkitBuilder.java) 将 Spring AI 工具注册进 AgentScope Toolkit，Flow 的 `toolAction` 按名称查找工具。两处都直接调用 `ToolCallback.call()`，不会自动经过上述管理器。涉及写操作时分别验证 ChatClient、AgentScope 和 Flow 的权限、确认、幂等及审计行为。
 
-### AgentScope 执行和四个智能体应用（2026-12-16）
+### AgentScope 执行和五个智能体应用（2026-12-16）
 
-适用于 `2.0.x` 和 `3.0.x`。[Agent 组件设计](docs/superpowers/specs/2026-08-12-agent-component-design.md) 和 [运行指南](ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md) 分别记录执行契约、上游来源和复验步骤。
+Chat、Coding、Data 和 Paw 适用于 `2.0.x` 和 `3.0.x`，Training 仅适用于 `3.0.x`。[Agent 组件设计](docs/superpowers/specs/2026-08-12-agent-component-design.md) 和 [运行指南](ddd4j-ai-samples/ddd4j-ai-sample-agent/README.md) 分别记录执行契约、上游来源和复验步骤。
 
 - **会话隔离**。四个服务入口传递 `RuntimeContext`。多轮调用方提供稳定会话 ID，缺失或空白时每次执行与订阅都生成独立 UUID。`AgentTask` 保留三参数入口，四参数入口的 `userId` 只从可信身份取得。禁止从 `variables`、请求正文或工具结果推导身份。计划派发按任务 ID 隔离，汇总按计划 ID 隔离。同一模型请求只订阅一次。
-- **状态边界**。默认内存状态不读写全局会话。AgentScope 2.0.x 的状态目录独立于工作区。临时任务显式使用 `InMemoryAgentStateStore`。四个本机单用户应用按应用名分开 `sessions/`、`runtime/` 和 `workspace/`。Paw 已批准的偏好属于本机用户，可跨会话读取。测试使用新临时目录，不能清理用户原有会话。
+- **状态边界**。默认内存状态不读写全局会话。AgentScope 2.0.x 的状态目录独立于工作区。临时任务显式使用 `InMemoryAgentStateStore`。五个本机单用户应用按应用名分开 `sessions/`、`runtime/` 和 `workspace/`。Paw 已批准的偏好属于本机用户，可跨会话读取。测试使用新临时目录，不能清理用户原有会话。
 - **模型配置**。优先复用业务 `Model`，自动装配使用 `ddd4j.ai.agent` 的 `model-name`、`base-url`、`api-key` 和 `stream`。无密钥只允许回环端点。运行包必须使用支持工具调用的真实模型。`LLM_MODEL_NAME` 必填，远端密钥由环境注入，禁止在示例、日志或文档中记录凭据。端点失败明确报错。`DemoChatModel` 只允许位于测试源。
 - **工具授权**。普通 `ToolCallback` 和原生 `AgentTool` 直接适配。`ddd4j.ai.agent.mcp-tools` 为空时不自动暴露 MCP。使用可选 MCP 扩展时，按固定应用身份授权完整名称，启动验证可用性和重名，调用时经 `McpToolProvider.invokeTool` 重新解析。身份变化的系统需按调用者隔离目录与执行上下文。保持下文原生 MCP 回调互斥。
-- **示例项目**。`ddd4j-ai-sample-agent` 只聚合 `-chat`、`-coding`、`-data`、`-paw` 四个独立应用。共享源码随各应用编译，保留改编标记、上游快照及许可。检查最终发给模型的工具清单。默认禁止通用 Shell、通用文件工具和未经批准的写入。保留 Coding 的独立评审、人工审批和隔离测试，Data 只用本地只读查询，Paw 只按获准的资料、技能和任务执行。
-- **验收层次**。单元测试验证上下文、权限、边界和错误。`python3 scripts/verify_agents.py --contract` 将 JAR 连接本机测试端点，检查真实工具执行、结果回填及会话隔离。`python3 scripts/verify_agents.py --live --confirm-fixtures` 对实际模型发起请求，确认一次性工作区中的样例写入，要求 Docker 和预先准备的 JDK 21 镜像。分别报告契约、真实推理、浏览器和仓库回归。
+- **订单训练**。参照 [Training 说明](ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-training/README.md)。Chat 与 Training 共用 `OrderTools`，各自从 JAR 加载独立台账。Training 默认只读原台账，多种子实验仅按进程显式追加练习或评测资源。默认训练使用审核的合成案例。历史数据仅允许从明确指定、已授权的仓库外导出文件导入，先在本地脱敏、分级和复核。禁止自动读取应用历史、凭据或私有推理。训练过程在本机 Python 进程执行，禁止向 Web 接口暴露训练和模型管理操作。输出使用仓库外新目录和独立 Ollama 标签，不覆盖已有模型。
+- **历史会话**。按[历史数据指南](ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-training/HISTORY.md)执行 `history.py import`、本机逐条复核和 `history.py build`。只放行明确核准的 S/A 级，B/C/D 分别待核查、分析和隔离。身份、订单、运单用分域 HMAC 关联。原文、含关联码的复核文件、密钥、模型和实验输出均留在仓库外，禁止将真实数据作为测试夹具、日志或 Web 输入。`history_demo.py` 只对固定合成导出应用预置决定。
+- **数据隔离**。先固定时间分界，合并同客户、同订单、同运单和近似问法，跨期组整组隔离。先检查签名、训练与留出集及台账摘要。`experiment` 和 `evaluate` 使用同一组 `--dataset`、`--key-file`，复验追加 `--reference`。数据无效必须停止，禁止回退默认题集。可复核意图、问法、风格及受限的回答模板，服务事实由台账派生。保留逐例失败、按意图统计和脱敏局限，禁止按留出题反向调参后仍作为独立结果报告。
+- **客服质检工作台**。按[第三阶段指南](ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-training/WORKBENCH.md)使用 `workbench.py init / serve / attach`。仅允许本机单用户和仓库外独立工作区。服务绑定 `127.0.0.1`，只显示验签后的脱敏投影和重新计分的报告。Web 不接收原始文件、路径、密钥、脚本或模型管理命令。保持静态资源白名单、同源校验、无缓存和无正文日志。低等级不可提升。人工改写仅可组合受限服务用语与事实占位符，错误原因不得进入监督目标。
+- **版本与对比**。首次发布固定留出集，后续版本只追加，已冻结会话只允许补充归因。先校验批次、修订号、签名、工具台账与数据摘要。保存冲突时返回 409，不覆盖他人修改。用版本目录直接运行 `experiment` 和 `evaluate`，归档同目录两份轨迹及 `comparison.json`，核验逐题与聚合结果。用合成会话验证三种视口、并发冲突、拒绝和版本冻结，真实评测单独报告退步项。不得把同一留出集的复跑累加为新样本。
+- **订单工具选择**。见[工具选择、退步归因与复验](ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-training/ROUTING.md)。历史模式按需显式启用 `experiment --tool-examples`。只能使用独立编写、受业务词表限制的合成示范。只从沙箱台账派生调用、回填和答案，记录 `reviewed` 与 `synthetic` 的来源、分布、配方和摘要。禁止按留出题编号、问题文本、前缀或期望路径改写模型调用。不得向模型提供评测标签或用失败轨迹充当监督答案。
+- **回归与归因**。已经看过的留出题按固定回归集报告。新建合成演练批次可用 `history_demo.py --reserve-probes` 预留诊断编号。`evaluate --tool-probes` 单独执行训练前确定的补充诊断，冲突即拒绝。禁止拼接两个集合或挑选通过题。对比实验用 `compare_runs.py` 核验训练输入、台账、基座、提示与工具、推理参数和题序。保留旧判分，重算工具首个偏差、回填、事实与运行错误。诊断只展示分类、序号和工具枚举。不要把逐题错误归因当成训练因果证明，单变量对照要说明样本量及种子限制。
+- **多种子实验**。按[独立订单评测和 token 复验](ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-training/STUDY.md)执行。直接连接本机 `127.0.0.1:11434` 的 Ollama，训练与推理不依赖 Ollama 容器。先封存签名批次、题序、台账、模板、分词器、输入目标、工具契约与种子。基座轨迹只采集一次，各种子分别从相同基座初始化 LoRA 和回合顺序，固定推理参数。保留每次导出、摘要及所有失败，不按评测效果筛选种子。
+- **业务覆盖与用量**。11 条原回归、12 条补充诊断、40 条独立题分开回放和计分，独立题须覆盖多笔订单、多个运单和预售。校验同笔业务的订单与运单关系，拒绝近似串题。双编号答案逐项核对绑定，预售核验状态、仓库、到货起算和时限。工具 JSON 仅可显式压缩结构空白。用原评分逐题对照输入和生成 token、轮数、协议错误和缺量。仅当每个种子每组均无任务或工具退步、无新增错误、用量完整且全组与共同通过同轮数样本都节省时才认可紧凑格式。默认保留标准格式，禁止按题切换。可用 `study_report.py --verify --require-compact` 做严格验收，未满足条件须非零退出。
+- **训练验收**。运行 `python3 -B -m unittest discover -s ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-training/training`，真实实验按场景运行 `training/run.py experiment` 或 `training/study.py` 的 `freeze / train / evaluate` 与 `training/study_report.py --verify`，验证实际模型、完整回填、助手损失、合并导出和同题回放。本机非流式模板服务将 Qwen3 提示传给 Ollama `/api/generate`，只校验模型产生的工具调用，执行仍由 Java 完成。固定工具、提示、模板和推理参数，核对 `manifest.json` 与 `comparison.json`。区分实测轨迹、预先标注的示范和已复核历史样本，隔离留出集，保留失败样本和缺失用量。单元测试、契约端点和训练损失不能取代真实评测。
+- **示例项目**。`ddd4j-ai-sample-agent` 只聚合 `-chat`、`-coding`、`-data`、`-paw`、`-training` 五个独立应用。共享源码随各应用编译，保留改编标记、上游快照及许可。检查最终发给模型的工具清单。默认禁止通用 Shell、通用文件工具和未经批准的写入。保留 Coding 的独立评审、人工审批和隔离测试，Data 只用本地只读查询，Paw 只按获准的资料、技能和任务执行。
+- **验收层次**。单元测试验证上下文、权限、边界和错误。`python3 scripts/verify_agents.py --contract` 将 JAR 连接本机测试端点，检查真实工具执行、结果回填及会话隔离。`python3 scripts/verify_agents.py --live --confirm-fixtures` 针对 Chat、Coding、Data 和 Paw 向实际模型发起请求，确认一次性工作区中的样例写入，要求 Docker 和预先准备的 JDK 21 镜像。分别报告契约、真实推理、浏览器和仓库回归。
 
 ### 示例开发与验收（2026-12-16）
 
-- 以[架构设计的示例增量](docs/superpowers/specs/2026-08-07-ddd4j-ai-architecture-design.md#示例工程增量设计2026-12-16)为依据。`samples` 下有 21 个直接子项目。`agent` 和 `mcp` 分别聚合四个独立应用。共 27 个可启动 JAR，`integrated` 保留七个命令并增加十个业务入口。不得依赖其他示例的制品，跨进程示例用显式配置的回环端口通信。
+- 以[架构设计的示例增量](docs/superpowers/specs/2026-08-07-ddd4j-ai-architecture-design.md#示例工程增量设计2026-12-16)为依据。`samples` 下有 21 个直接子项目。`agent` 和 `mcp` 分别聚合五个和四个独立应用。共 28 个可启动 JAR，`integrated` 保留七个命令并增加十个业务入口。不得依赖其他示例的制品，跨进程示例用显式配置的回环端口通信。
 - 本地 `spring-ai-examples` 的 `b7740bb` 用作教学场景参考。沿用本仓库的 BOM 和测试配置。酒店数据默认使用七条自制记录，`HOTEL_DATA_PATH` 只读加载用户提供的本机文件，禁止将上游未核准数据、浏览器历史、模型权重、密钥或会话状态纳入制品。原始对话标签不能作为正确性断言。
 - 工具由模型选择，身份、过滤范围、审批和执行预算由应用控制。不得执行模型生成的 SQL，编码任务先独立评审再确认，隔离容器运行固定验收。Paw 的修改、取消和持久化必须可检查，不对外发送草稿。新任务应有正常、拒绝、恢复或重放测试。
 - 生产接入多租户问答时显式传入可信身份派生的 `RagQuestion`。`supported` 仅表示回答逐行命中原文。区分本机文档解析、模型 OCR、图文理解和文生图。不得隐式联网合成语音。外部向量库默认只读，写入验证限一次性隔离环境。

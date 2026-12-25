@@ -113,9 +113,9 @@ Alibaba、MCP、向量检索、语音处理等 AI 依赖版本，并以 **组件
 
 ### 5.1 示例工程边界（2.0.x 与 3.0.x）
 
-- 17 个能力示例、4 个智能体应用和 4 个 MCP 应用各自声明所需扩展，能用 Maven 的 `-pl :ddd4j-ai-sample-场景名 -am` 单独选取。示例之间没有制品依赖，父 POM 不引入全套扩展。每个示例提供独立启动入口、输入、前提和可观察结果，沿用不安装、不发布的约定。
+- `2.0.x` 提供 17 个能力示例、4 个智能体应用和 4 个 MCP 应用。`3.0.x` 另含订单客服 Training，共 5 个智能体应用。各示例单独声明所需扩展，能用 Maven 的 `-pl :ddd4j-ai-sample-场景名 -am` 单独选取。示例之间没有制品依赖，父 POM 不引入全套扩展。每个示例提供独立启动入口、输入、前提和可观察结果，沿用不安装、不发布的约定。
 - `integrated` 保留多轮对话、RAG 链路、智能体、知识库、多模型路由、文档理解和编排七个场景，增加下文十个业务场景，承载 AgentScope 与 Ddd4j MCP 共存测试。`app` 保持原坐标、Web 接口、Ollama 配置和契约测试。生产扩展不依赖示例。
-- `agent` 在仓库管理的 AgentScope 版本上演示对话与工具调用。复用上游 Chat、CodingAgent、DataAgent 与 Paw 的示例代码，保留来源、许可及改动说明。四个应用使用支持工具调用的真实模型，运行时无模拟回退。前端、事件转译和审批源码在构建时共享，四个产物各自包含全部运行依赖。工具仅操作演示项目和本地资料，详见 [Agent 组件设计](2026-08-12-agent-component-design.md)。
+- `agent` 在仓库管理的 AgentScope 版本上演示对话与工具调用。复用上游 Chat、CodingAgent、DataAgent 与 Paw 的示例代码，保留来源、许可及改动说明。Training 复用 Chat 的订单工具，由本地 Python 进程负责微调和回放。各应用使用支持工具调用的真实模型，运行时无模拟回退。前端、事件转译和审批源码在构建时共享，每个 Java 产物各自包含其运行依赖。工具仅操作演示项目和本地资料，详见 [Agent 组件设计](2026-08-12-agent-component-design.md)。
 - 验收覆盖按场景打包与实际启动、依赖隔离、组合装配和应用契约。区分离线工具调用、模拟 HTTP 端点和真实外部服务。入口见[示例目录](../../../ddd4j-ai-samples/README.md)。
 
 ## 6. 组件模块状态总表
@@ -139,7 +139,7 @@ Alibaba、MCP、向量检索、语音处理等 AI 依赖版本，并以 **组件
 | ddd4j-ai-extension-ocr       | 文档/图像 OCR，对接 PDFBox、Tika                           | **已实现**（2026-08-25）               | PDFBox 直提+Tika 多格式                                                                                      |
 | ddd4j-ai-extension-router    | 多模型智能路由与负载策略                                   | **已实现**（2026-08-25）               | 轮询/权重/延迟策略                                                                                           |
 | ddd4j-ai-extension-document  | 智能体文档统一读取门面（Tika 底座，markitdown 全能力对齐） | **已实现 + 生产加固**（2026-08-27）    | 结构化 Markdown/章节树/表格/图片/OCR/音频转写/嵌入资源；流式解析+限额+超时+SecureContentHandler+SLF4J 可观测 |
-| ddd4j-ai-samples             | 示例工程                                                   | **已实现**（17 个能力示例 + 4 个智能体 + 4 个 MCP 应用 + 综合与 Web 应用） | 27 个可执行子项目（含综合示例与 Web 应用）                                                         |
+| ddd4j-ai-samples             | 示例工程                                                   | **已实现**（17 个能力示例 + 5 个智能体 + 4 个 MCP 应用 + 综合与 Web 应用） | 28 个可执行子项目（含综合示例与 Web 应用）                                                         |
 
 > 已实现组件统一遵循 COLA 分层（service 端口 + impl + properties）与标准 Spring Boot `@AutoConfiguration`（
 > `AutoConfiguration.imports`）；sst 为历史实现（组件扫描装配），保持存量不动。实现将随版本迭代逐步补齐，演进路线见
@@ -284,6 +284,7 @@ Spring AI 2.0.0 的模型客户端（`OllamaApi` 等）依赖 Spring Framework 7
 以 2.0.x 的 Spring AI 2.1.0、AgentScope 2.0.2 和现有 BOM 为基线。保留既有命令与独立 JAR，参考 spring-ai-examples 本地 b7740bb 的业务场景。迁移时使用 Ddd4j 服务和现有框架，不沿用上游父 POM、默认跳过测试、未授权数据和模拟成功路径。
 
 - 补充 prompt、tools、document、vision、image、observation 六个叶子模块。增强 chat、embedding、memory、rag、ocr、router、tts、vectordb。示例附运行条件、真实请求和失败验收。
-- 四个智能体分别补充带约束的多轮酒店推荐、独立编码任务、安全的结构化经营分析、持久化任务与报告。工具按场景授权。未知价格不参与价格比较，模型无法直接执行 SQL，代码执行与文件写入需确认。
+- Chat、Coding、Data 和 Paw 分别补充带约束的多轮酒店推荐、独立编码任务、安全的结构化经营分析、持久化任务与报告。工具按场景授权。未知价格不参与价格比较，模型无法直接执行 SQL，代码执行与文件写入需确认。
+- `3.0.x` 新增 [Training](../../../ddd4j-ai-samples/ddd4j-ai-sample-agent/ddd4j-ai-sample-agent-training/README.md)，使用隔离台账和真实模型回放，按助手回合训练 LoRA，合并导出后在本机 Ollama 上双模型对比。
 - MCP 聚合 server、client、agent、native。Ddd4j 客户端与原生回调分别验证，AgentScope 不与原生 MCP 回调共用运行时。可观测性默认只记录低基数指标和耗时，外部追踪显式启用。
 - 综合示例保留原命令，覆盖酒店、企业知识库、主动学习、票据分析、语音交互、经营分析、代码评审、个人助理、日报和订单客服。需要外部模型、数据库或设备的路径缺失时明确报错。契约验证、真实服务与浏览器验证分别报告。

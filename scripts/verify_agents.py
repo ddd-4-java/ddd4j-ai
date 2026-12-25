@@ -1,4 +1,4 @@
-"""在一次性工作区验证四个真实应用。--contract 只验证 HTTP 协议，--live 使用外部模型。"""
+"""在一次性工作区验证独立智能体应用。--contract 只验证 HTTP 协议，--live 使用外部模型。"""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -379,7 +379,7 @@ class ContractModel(LocalOllama):
 
 
 def contract(home):
-    prompts = {"chat": "订单检查", "coding": "读取测试", "data": "商品汇总", "paw": "记住中文"}
+    prompts = {"chat": "订单检查", "training": "订单检查", "coding": "读取测试", "data": "商品汇总", "paw": "记住中文"}
     with HTTPServer(("127.0.0.1", 0), ContractModel) as server:
         config = dict(LLM_MODEL_NAME="contract", LLM_STREAM="false",
                       LLM_BASE_URL=f"http://127.0.0.1:{server.server_port}")
@@ -401,7 +401,9 @@ def contract(home):
                     require(actual == declared and tool in actual, f"{name} 工具清单不一致 {actual ^ declared}")
                     last = server.requests[-1][1]["messages"][-1]
                     require(last["role"] == "tool" and marker in last["content"], name + " 缺少实际工具回填")
-                    if name == "chat":
+                    if name in ("chat", "training"):
+                        require(actual == {"query_order", "query_logistics", "search_shipping_policy"},
+                                "订单工具越界或缺失")
                         ask(call, session, "追问")
                         require(prompt in str(server.requests[-1][1]["messages"]), "会话历史缺失")
                         ask(call, new_session(), "追问")

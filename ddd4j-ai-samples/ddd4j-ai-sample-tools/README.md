@@ -18,4 +18,4 @@ java -jar "$jar" "请调用 request 申请取消订单 E-21"
 
 `alice`、`east` 在本地构造，模型不提供身份。工具自行检查订单、数量、单价和日期，每次进程的工具调用预算为 8 次。取消只能提出申请，终端输入 `yes` 才更改当前进程的演示订单，其他输入或 EOF 均拒绝，二次决定无效。不要把审批方法注册为工具。
 
-如需将工具交给 AgentScope，参考[四个智能体](../ddd4j-ai-sample-agent/README.md)。需要隔离远程权限和原生回调时，参考[MCP 服务与客户端](../ddd4j-ai-sample-mcp/README.md)。
+如需将工具交给 AgentScope，参考[智能体示例](../ddd4j-ai-sample-agent/README.md)。需要隔离远程权限和原生回调时，参考[MCP 服务与客户端](../ddd4j-ai-sample-mcp/README.md)。
